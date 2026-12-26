@@ -99,7 +99,8 @@ fun MainPages(
     deviceAlbums: () -> List<AlbumGridState.Album>,
     window: Window,
     incomingIntent: Intent?,
-    refreshAlbums: suspend () -> Unit
+    refreshAlbums: suspend () -> Unit,
+    showMainDialog: () -> Unit = {}
 ) {
     val defaultTab by viewModel.defaultTab.collectAsStateWithLifecycle()
     val originalTabList by viewModel.tabList.collectAsStateWithLifecycle()
@@ -224,6 +225,7 @@ fun MainPages(
                     setShowTagDialog = {
                         showTagDialog = true
                     },
+                    showMainDialog = showMainDialog,
                     addAlbum = viewModel::addAlbum,
                     addGroup = viewModel::addGroup
                 )

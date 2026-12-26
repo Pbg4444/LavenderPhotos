@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
@@ -39,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.PhotosApplication
@@ -46,6 +46,7 @@ import com.kaii.photos.R
 import com.kaii.photos.compose.widgets.ExpressiveDialogRow
 import com.kaii.photos.compose.widgets.ExpressiveDialogRowWithAction
 import com.kaii.photos.compose.widgets.MainDialogUserInfo
+import com.kaii.photos.compose.widgets.OverlayBottomSheet
 import com.kaii.photos.compose.widgets.PreferencesSeparatorText
 import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.datastore.ImmichBasicInfo
@@ -57,8 +58,8 @@ import com.kaii.photos.permissions.auth.rememberSecureFolderAuthManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** @param dismiss hides the sheet, navigating to another screen afterwards closes the dialog itself
- * @param onDismissed closes the dialog itself, needed whenever [dismiss] isn't followed by navigation */
+/** @param dismiss hides and closes the dialog. Not needed before opening a screen
+ * that should lead back to the dialog, since it stays open underneath */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainDialog(
@@ -69,8 +70,7 @@ fun MainDialog(
     modifier: Modifier = Modifier,
     progressManager: ProgressManager = PhotosApplication.appModule.cloudProgressManager,
     navController: NavController = LocalNavController.current,
-    dismiss: suspend () -> Unit,
-    onDismissed: () -> Unit
+    dismiss: suspend () -> Unit
 ) {
     // remove (weird) drag handle ripple
     CompositionLocalProvider(
@@ -78,7 +78,7 @@ fun MainDialog(
     ) {
         val isLandscape by rememberDeviceOrientation()
 
-        ModalBottomSheet(
+        OverlayBottomSheet(
             sheetState = sheetState,
             tonalElevation = 16.dp,
             shape = RoundedCornerShape(24.dp, 24.dp, 0.dp, 0.dp),
@@ -86,7 +86,6 @@ fun MainDialog(
             onDismissRequest = {
                 coroutineScope.launch {
                     dismiss()
-                    onDismissed()
                 }
             },
             contentWindowInsets = {
@@ -112,11 +111,7 @@ fun MainDialog(
                 ) {
                     item {
                         if (immichInfo().username.isNotBlank()) {
-                            MainDialogUserInfo(
-                                coroutineScope = coroutineScope,
-                                immichInfo = immichInfo,
-                                dismiss = dismiss
-                            )
+                            MainDialogUserInfo(immichInfo = immichInfo)
                         } else {
                             Column(
                                 modifier = Modifier
@@ -186,17 +181,11 @@ fun MainDialog(
                             position =
                                 if (progressManager.state != ProgressManager.State.Idle) RowPosition.Top
                                 else RowPosition.Single,
-                            onClick = {
-                                coroutineScope.launch {
-                                    dismiss()
-                                    navController.navigate(Screens.Settings.Misc.DataAndBackup)
-                                }
+                            onClick = dropUnlessResumed {
+                                navController.navigate(Screens.Settings.Misc.DataAndBackup)
                             },
-                            onActionClick = {
-                                coroutineScope.launch {
-                                    dismiss()
-                                    navController.navigate(Screens.Immich.Dashboard)
-                                }
+                            onActionClick = dropUnlessResumed {
+                                navController.navigate(Screens.Immich.Dashboard)
                             }
                         )
                     }
@@ -232,8 +221,7 @@ fun MainDialog(
                     settingsColumnItems(
                         navController = navController,
                         coroutineScope = coroutineScope,
-                        dismiss = dismiss,
-                        onDismissed = onDismissed
+                        dismiss = dismiss
                     )
                 }
             }
