@@ -28,6 +28,7 @@ class SettingsLookAndFeelImpl(
     private val blurForViews = booleanPreferencesKey("look_and_feel_blur_views")
     private val vibrateOnMediaClick = booleanPreferencesKey("look_and_feel_vibrate_on_media_click")
     private val hideTopBarOnScroll = booleanPreferencesKey("look_and_feel_hide_top_bar_on_scroll")
+    private val showScrollbar = booleanPreferencesKey("look_and_feel_show_scrollbar")
 
     fun getDisplayDateFormat(): Flow<DisplayDateFormat> =
         context.datastore.data.map {
@@ -139,6 +140,18 @@ class SettingsLookAndFeelImpl(
     fun setHideTopBarOnScroll(value: Boolean) = scope.launch {
         context.datastore.edit {
             it[hideTopBarOnScroll] = value
+        }
+    }
+
+    /** show a draggable scrollbar handle at the edge of photo grids when scrolling */
+    fun getShowScrollbar(): Flow<Boolean> =
+        context.datastore.data.map {
+            it[showScrollbar] ?: true
+        }
+
+    fun setShowScrollbar(value: Boolean) = scope.launch {
+        context.datastore.edit {
+            it[showScrollbar] = value
         }
     }
 

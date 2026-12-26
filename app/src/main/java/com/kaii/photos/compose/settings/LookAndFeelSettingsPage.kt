@@ -88,6 +88,7 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
     val vibrateOnMediaClick by settings.getVibrateOnMediaClick().collectAsStateWithLifecycle(initialValue = false)
 
     val hideTopBarOnScroll by settings.getHideTopBarOnScroll().collectAsStateWithLifecycle(initialValue = false)
+    val showScrollbar by settings.getShowScrollbar().collectAsStateWithLifecycle(initialValue = true)
 
     LookAndFeelSettingsPageImpl(
         navController = LocalNavController.current,
@@ -108,6 +109,7 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
         blurViews = { blurViews },
         vibrateOnMediaClick = { vibrateOnMediaClick },
         hideTopBarOnScroll = { hideTopBarOnScroll },
+        showScrollbar = { showScrollbar },
         modifier = modifier,
         setDisplayDateFormat = settings::setDisplayDateFormat,
         setUseRoundedCorners = settings::setUseRoundedCorners,
@@ -118,7 +120,8 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
         setUseBlackBackground = settings::setUseBlackBackgroundForViews,
         setBlurViews = settings::setBlurViews,
         setVibrateOnMediaClick = settings::setVibrateOnMediaClick,
-        setHideTopBarOnScroll = settings::setHideTopBarOnScroll
+        setHideTopBarOnScroll = settings::setHideTopBarOnScroll,
+        setShowScrollbar = settings::setShowScrollbar
     )
 }
 
@@ -148,6 +151,7 @@ private fun LookAndFeelSettingsPagePreview() {
         blurViews = { false },
         vibrateOnMediaClick = { true },
         hideTopBarOnScroll = { false },
+        showScrollbar = { true },
         modifier = Modifier,
         setDisplayDateFormat = {},
         setUseRoundedCorners = {},
@@ -158,7 +162,8 @@ private fun LookAndFeelSettingsPagePreview() {
         setUseBlackBackground = {},
         setBlurViews = {},
         setVibrateOnMediaClick = {},
-        setHideTopBarOnScroll = {}
+        setHideTopBarOnScroll = {},
+        setShowScrollbar = {}
     )
 }
 
@@ -177,6 +182,7 @@ private fun LookAndFeelSettingsPageImpl(
     blurViews: () -> Boolean,
     vibrateOnMediaClick: () -> Boolean,
     hideTopBarOnScroll: () -> Boolean,
+    showScrollbar: () -> Boolean,
     modifier: Modifier,
     setDisplayDateFormat: (value: DisplayDateFormat) -> Unit,
     setUseRoundedCorners: (value: Boolean) -> Unit,
@@ -187,7 +193,8 @@ private fun LookAndFeelSettingsPageImpl(
     setUseBlackBackground: (value: Boolean) -> Unit,
     setBlurViews: (value: Boolean) -> Unit,
     setVibrateOnMediaClick: (value: Boolean) -> Unit,
-    setHideTopBarOnScroll: (value: Boolean) -> Unit
+    setHideTopBarOnScroll: (value: Boolean) -> Unit,
+    setShowScrollbar: (value: Boolean) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -377,6 +384,18 @@ private fun LookAndFeelSettingsPageImpl(
                     showBackground = false,
                     checked = hideTopBarOnScroll(),
                     onSwitchClick = setHideTopBarOnScroll
+                )
+            }
+
+            item {
+                PreferencesSwitchRow(
+                    title = stringResource(id = R.string.look_and_feel_show_scrollbar),
+                    summary = stringResource(id = R.string.look_and_feel_show_scrollbar_desc),
+                    position = RowPosition.Single,
+                    iconResID = R.drawable.touch_app,
+                    showBackground = false,
+                    checked = showScrollbar(),
+                    onSwitchClick = setShowScrollbar
                 )
             }
 
