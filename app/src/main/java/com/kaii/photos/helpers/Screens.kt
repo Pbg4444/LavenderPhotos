@@ -154,6 +154,9 @@ interface Screens {
     @Serializable
     object Settings {
         @Serializable
+        object Menu : Screens
+
+        @Serializable
         object MainPage : Screens {
             @Serializable
             object General : Screens

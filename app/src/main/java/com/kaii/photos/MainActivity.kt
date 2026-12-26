@@ -62,28 +62,13 @@ import com.kaii.photos.compose.grids.SecureFolderView
 import com.kaii.photos.compose.grids.TrashedPhotoGridView
 import com.kaii.photos.compose.grids.albums.AlbumGroup
 import com.kaii.photos.compose.grids.albums.SingleAlbumView
-import com.kaii.photos.compose.immich.ImmichAccountPage
-import com.kaii.photos.compose.immich.ImmichLoginPage
-import com.kaii.photos.compose.immich.backup_options_page.ImmichBackupOptionsPage
-import com.kaii.photos.compose.immich.dashboard.ImmichDashboardPage
 import com.kaii.photos.compose.immich.share_link_page.ImmichShareLinkPage
-import com.kaii.photos.compose.pages.AboutPage
 import com.kaii.photos.compose.pages.FavouritesMigrationPage
 import com.kaii.photos.compose.pages.PermissionHandler
 import com.kaii.photos.compose.pages.PrivacyModeActivePage
 import com.kaii.photos.compose.pages.ScreenLock
 import com.kaii.photos.compose.pages.StartupLoadingPage
 import com.kaii.photos.compose.pages.main.MainPages
-import com.kaii.photos.compose.settings.BehaviourSettingsPage
-import com.kaii.photos.compose.settings.DataAndBackupPage
-import com.kaii.photos.compose.settings.DebuggingSettingsPage
-import com.kaii.photos.compose.settings.ExtendedLicensePage
-import com.kaii.photos.compose.settings.GeneralSettingsPage
-import com.kaii.photos.compose.settings.LicensePage
-import com.kaii.photos.compose.settings.LookAndFeelSettingsPage
-import com.kaii.photos.compose.settings.MemoryAndStorageSettingsPage
-import com.kaii.photos.compose.settings.PrivacyAndSecurityPage
-import com.kaii.photos.compose.settings.ThemePage
 import com.kaii.photos.compose.settings.UpdatesPage
 import com.kaii.photos.compose.single_photo.SecurePhotoView
 import com.kaii.photos.compose.single_photo.SinglePhotoView
@@ -96,13 +81,11 @@ import com.kaii.photos.di.sharedViewModel
 import com.kaii.photos.domain.files.FileOperationItemMetadata
 import com.kaii.photos.domain.news.UpdateState
 import com.kaii.photos.helpers.AnimationConstants
-import com.kaii.photos.helpers.NullableByteArrayNavType
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.models.CustomAlbumViewModel
 import com.kaii.photos.models.EditorViewModel
 import com.kaii.photos.models.FavouritesViewModel
 import com.kaii.photos.models.ImmichAlbumViewModel
-import com.kaii.photos.models.ImmichInfoViewModel
 import com.kaii.photos.models.ImmichShareAlbumViewModel
 import com.kaii.photos.models.MainDialogViewModel
 import com.kaii.photos.models.MainGridViewModel
@@ -112,20 +95,10 @@ import com.kaii.photos.models.SAFAlbumViewModel
 import com.kaii.photos.models.SearchViewModel
 import com.kaii.photos.models.SecureFolderViewModel
 import com.kaii.photos.models.TrashViewModel
-import com.kaii.photos.models.UpdaterViewModel
-import com.kaii.photos.models.behaviour.BehaviourViewModel
-import com.kaii.photos.models.behaviour.BehaviourViewModelFactory
-import com.kaii.photos.models.contributors.ContributorViewModel
-import com.kaii.photos.models.contributors.ContributorViewModelFactory
-import com.kaii.photos.models.data_and_backup.DataAndBackupViewModel
-import com.kaii.photos.models.data_and_backup.DataAndBackupViewModelFactory
 import com.kaii.photos.models.permissions.PermissionsViewModel
 import com.kaii.photos.models.permissions.PermissionsViewModelFactory
-import com.kaii.photos.models.theme.ThemeViewModel
-import com.kaii.photos.models.theme.ThemeViewModelFactory
 import com.kaii.photos.permissions.StartupManager
 import com.kaii.photos.presentation.ui.theme.ThemeConfiguration
-import com.kaii.photos.screens.rememberImmichBackupOptionsState
 import com.kaii.photos.ui.theme.PhotosTheme
 import com.kaii.photos.widgets.ExpressivePINFieldState
 import dagger.hilt.android.AndroidEntryPoint
@@ -307,6 +280,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         var showMainDialog by rememberSaveable { mutableStateOf(false) }
+                        val mainDialogNavController = rememberNavController()
 
                         Box(
                             modifier = Modifier
@@ -339,11 +313,14 @@ class MainActivity : ComponentActivity() {
 
                                 MainDialog(
                                     sheetState = sheetState,
+                                    dialogNavController = mainDialogNavController,
+                                    startupManager = startupManager,
                                     coroutineScope = coroutineScope,
                                     extraSecureFolderEntry = { extraSecureFolderNavEntry },
                                     immichInfo = { immichInfo },
                                     dismiss = {
                                         sheetState.hide()
+                                        mainDialogNavController.popBackStack<Screens.Settings.Menu>(inclusive = false)
                                         showMainDialog = false
                                     }
                                 )
@@ -559,39 +536,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 navigation<Screens.Immich>(
-                    startDestination = Screens.Immich.Dashboard
+                    startDestination = Screens.Immich.GridView::class
                 ) {
-                    composable<Screens.Immich.Dashboard> {
-                        val viewModel = it.sharedViewModel<ImmichInfoViewModel>(
-                            screenScope = Screens.Immich
-                        )
-
-                        ImmichDashboardPage(viewModel = viewModel)
-                    }
-
-                    composable<Screens.Immich.Account> {
-                        val viewModel = it.sharedViewModel<ImmichInfoViewModel>(
-                            screenScope = Screens.Immich
-                        )
-
-                        ImmichAccountPage(viewModel = viewModel)
-                    }
-
-                    composable<Screens.Immich.Login> {
-                        val viewModel = it.sharedViewModel<ImmichInfoViewModel>(
-                            screenScope = Screens.Immich
-                        )
-
-                        ImmichLoginPage(viewModel = viewModel)
-                    }
-
-                    composable<Screens.Immich.BackupOptions> {
-                        ImmichBackupOptionsPage(
-                            state = rememberImmichBackupOptionsState(),
-                            navController = navController
-                        )
-                    }
-
                     composable<Screens.Immich.ShareAlbumPage> {
                         val screen = it.toRoute<Screens.Immich.ShareAlbumPage>()
                         val viewModel = it.sharedViewModel<ImmichShareAlbumViewModel, ImmichShareAlbumViewModel.Factory>(
@@ -711,107 +657,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                navigation<Screens.Settings.MainPage>(
-                    startDestination = Screens.Settings.MainPage.General
-                ) {
-                    composable<Screens.Settings.MainPage.General> {
-                        GeneralSettingsPage()
-                    }
-
-                    composable<Screens.Settings.MainPage.PrivacyAndSecurity> {
-                        PrivacyAndSecurityPage(startupManager = startupManager)
-                    }
-
-                    composable<Screens.Settings.MainPage.LookAndFeel> {
-                        LookAndFeelSettingsPage()
-                    }
-
-                    composable<Screens.Settings.MainPage.Behaviour> {
-                        val viewModel = viewModel<BehaviourViewModel>(
-                            factory = BehaviourViewModelFactory()
-                        )
-
-                        BehaviourSettingsPage(viewModel)
-                    }
-
-                    composable<Screens.Settings.MainPage.MemoryAndStorage> {
-                        MemoryAndStorageSettingsPage()
-                    }
-
-                    composable<Screens.Settings.MainPage.Debugging> {
-                        DebuggingSettingsPage()
-                    }
-
-                    composable<Screens.Settings.MainPage.PrivacyAndSecurity.ScreenLock>(
-                        typeMap = mapOf(
-                            typeOf<ByteArray?>() to NullableByteArrayNavType()
-                        )
-                    ) {
-                        val screen = it.toRoute<Screens.Settings.MainPage.PrivacyAndSecurity.ScreenLock>()
-
-                        ScreenLock(
-                            action = screen.action,
-                            password = screen.password,
-                            salt = screen.salt
-                        )
-                    }
-
-                    composable<Screens.Settings.MainPage.LookAndFeel.ColorAndStyle> {
-                        val viewModel = viewModel<ThemeViewModel>(
-                            factory = ThemeViewModelFactory()
-                        )
-
-                        ThemePage(viewModel = viewModel)
-                    }
-                }
-
-                navigation<Screens.Settings.Misc>(
-                    startDestination = Screens.Settings.Misc.DataAndBackup
-                ) {
-                    composable<Screens.Settings.Misc.DataAndBackup> {
-                        val viewModel = viewModel<DataAndBackupViewModel>(
-                            factory = DataAndBackupViewModelFactory(context)
-                        )
-
-                        DataAndBackupPage(viewModel)
-                    }
-
-                    composable<Screens.Settings.Misc.UpdatePage> {
-                        val viewModel = hiltViewModel<UpdaterViewModel>()
-
-                        val updateState by viewModel.updateState.collectAsStateWithLifecycle()
-                        val news by viewModel.news.collectAsStateWithLifecycle()
-                        val showUpdateNotice by viewModel.showUpdateNotice.collectAsStateWithLifecycle()
-
-                        UpdatesPage(
-                            updateState = { updateState },
-                            news = { news },
-                            showUpdateNotice = { showUpdateNotice },
-                            onRefresh = viewModel::refresh
-                        )
-                    }
-
-                    composable<Screens.Settings.Misc.LicensesPage> {
-                        LicensePage()
-                    }
-
-                    composable<Screens.Settings.Misc.ExtendedLicensePage> {
-                        ExtendedLicensePage()
-                    }
-
-                    composable<Screens.Settings.Misc.AboutPage> {
-                        val viewModel = viewModel<ContributorViewModel>(
-                            factory = ContributorViewModelFactory(context)
-                        )
-
-                        val contributors by viewModel.contributors.collectAsStateWithLifecycle()
-
-                        AboutPage(
-                            contributors = contributors,
-                            appVersion = viewModel.appVersion,
-                            navController = navController
-                        )
-                    }
+                // only for the update notice, the dialog has its own
+                composable<Screens.Settings.Misc.UpdatePage> {
+                    UpdatesPage(viewModel = hiltViewModel())
                 }
 
                 navigation<Screens.SAFFolder>(

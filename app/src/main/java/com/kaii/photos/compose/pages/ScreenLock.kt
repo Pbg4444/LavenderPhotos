@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +81,7 @@ private fun ScreenLockPreview() {
 fun ScreenLock(
     action: ExpressivePINFieldState.Action,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     password: ByteArray? = null,
     salt: ByteArray? = null
 ) {
@@ -175,6 +177,7 @@ fun ScreenLock(
         code = { state.code },
         status = { status },
         modifier = modifier,
+        containerColor = containerColor,
         onKeyPressed = state::addCode,
         onDeletePressed = state::deleteCode,
         onSubmitPressed = state::submit
@@ -188,13 +191,14 @@ private fun ScreenLock(
     code: () -> List<ExpressivePINFieldState.Code>,
     status: () -> ExpressivePINFieldState.Status,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     onKeyPressed: (code: Int) -> Unit,
     onDeletePressed: () -> Unit,
     onSubmitPressed: () -> Unit
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer
+        containerColor = containerColor
     ) { innerPadding ->
         Column(
             modifier = Modifier
