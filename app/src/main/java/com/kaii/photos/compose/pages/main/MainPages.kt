@@ -406,10 +406,19 @@ fun MainPages(
                 }
             }
 
+            // loading a tab mid-swipe makes it stutter, so load them one by one after startup
+            var loadedNeighbours by remember { mutableIntStateOf(1) }
+            LaunchedEffect(tabList.size) {
+                while (loadedNeighbours < tabList.lastIndex) {
+                    delay(AnimationConstants.DURATION_LONG.milliseconds)
+                    loadedNeighbours++
+                }
+            }
+
             HorizontalPager(
                 state = pagerState,
                 userScrollEnabled = !isSelecting,
-                beyondViewportPageCount = 1,
+                beyondViewportPageCount = loadedNeighbours,
                 key = tabPagerState::tabAt,
                 modifier = Modifier
                     .padding(
