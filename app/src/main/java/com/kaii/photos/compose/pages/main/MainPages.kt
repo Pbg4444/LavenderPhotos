@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarExitDirection
@@ -51,7 +49,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
@@ -77,6 +74,7 @@ import com.kaii.photos.datastore.DefaultTabs
 import com.kaii.photos.datastore.state.AlbumGridState
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.helpers.AnimationConstants
+import com.kaii.photos.helpers.rememberTabPagerState
 import com.kaii.photos.models.MainGridViewModel
 import com.kaii.photos.models.SearchViewModel
 import com.kaii.photos.models.tag_page.TagViewModel
@@ -119,9 +117,8 @@ fun MainPages(
     val confirmToDelete by viewModel.confirmToDelete.collectAsStateWithLifecycle()
     val doNotTrash by viewModel.doNotTrash.collectAsStateWithLifecycle()
 
-    val pagerState = rememberPagerState(
-        initialPage = tabList.indices.first
-    ) { tabList.size }
+    val tabPagerState = rememberTabPagerState { tabList.size }
+    val pagerState = tabPagerState.pagerState
 
     // TODO: find a better way to do this
     var alreadySetStartupTab by rememberSaveable { mutableStateOf(false) }
@@ -135,16 +132,12 @@ fun MainPages(
     }
 
     val coroutineScope = rememberCoroutineScope()
-    val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
 
     BackHandler(
-        enabled = !exitImmediately && pagerState.settledPage != tabList.indexOf(defaultTab)
+        enabled = !exitImmediately && tabPagerState.settledTab != tabList.indexOf(defaultTab)
     ) {
         coroutineScope.launch {
-            pagerState.animateScrollBy(
-                value = windowWidth * -(pagerState.currentPage - tabList.indexOf(defaultTab)) - pagerState.currentPageOffsetFraction * windowWidth,
-                animationSpec = AnimationConstants.defaultSpring()
-            )
+            tabPagerState.animateToTab(tabList.indexOf(defaultTab))
         }
     }
 
@@ -217,7 +210,7 @@ fun MainPages(
                     selectionManager = viewModel.selectionManager,
                     immichInfo = { immichInfo },
                     showAddAlbumButton = {
-                        tabList.getOrNull(pagerState.settledPage) == DefaultTabs.TabTypes.albums
+                        tabList.getOrNull(tabPagerState.settledTab) == DefaultTabs.TabTypes.albums
                     },
                     showTagDialog = { showTagDialog },
                     isFromMediaPicker = incomingIntent != null,
@@ -244,7 +237,7 @@ fun MainPages(
                 exit = fadeOut() + slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it }
             ) {
                 MainAppBottomBar(
-                    pagerState = pagerState,
+                    tabPagerState = tabPagerState,
                     selectionManager = viewModel.selectionManager,
                     tabs = tabList,
                     scrollBehaviour = scrollBehaviour,
@@ -294,20 +287,14 @@ fun MainPages(
                 when (event.key) {
                     Key.ButtonL2, Key.Q -> {
                         coroutineScope.launch {
-                            pagerState.animateScrollToPage(
-                                page = (pagerState.currentPage - 1).coerceAtLeast(0),
-                                animationSpec = AnimationConstants.defaultSpring()
-                            )
+                            tabPagerState.animateToTab(tabPagerState.currentTab - 1)
                         }
                         true
                     }
 
                     Key.ButtonR2, Key.E -> {
                         coroutineScope.launch {
-                            pagerState.animateScrollToPage(
-                                page = (pagerState.currentPage + 1).coerceAtMost(pagerState.pageCount - 1),
-                                animationSpec = AnimationConstants.defaultSpring()
-                            )
+                            tabPagerState.animateToTab(tabPagerState.currentTab + 1)
                         }
 
                         true
@@ -346,9 +333,9 @@ fun MainPages(
         }
 
         var lastPage by rememberSaveable { mutableIntStateOf(0) }
-        LaunchedEffect(pagerState) {
+        LaunchedEffect(tabPagerState) {
             coroutineScope.launch {
-                snapshotFlow { pagerState.currentPage }.collectLatest {
+                snapshotFlow { tabPagerState.currentTab }.collectLatest {
                     setupNextScreen(window = window)
                     viewModel.selectionManager.clear()
                     topBarState.show() // each page has its own scroll position
@@ -389,10 +376,10 @@ fun MainPages(
             val searchMode by searchViewModel.searchMode.collectAsStateWithLifecycle()
             val searchTags by searchViewModel.selectedTags.collectAsStateWithLifecycle()
 
-            LaunchedEffect(pagerState.currentPage, tabList, mainPhotosPaths, searchMode, searchTags) {
-                if (tabList.isEmpty() || pagerState.currentPage !in tabList.indices) return@LaunchedEffect
+            LaunchedEffect(tabPagerState.currentTab, tabList, mainPhotosPaths, searchMode, searchTags) {
+                if (tabList.isEmpty() || tabPagerState.currentTab !in tabList.indices) return@LaunchedEffect
 
-                val tab = tabList[pagerState.currentPage]
+                val tab = tabList[tabPagerState.currentTab]
 
                 when {
                     tab.isCustom -> {
@@ -423,6 +410,7 @@ fun MainPages(
                 state = pagerState,
                 userScrollEnabled = !isSelecting,
                 beyondViewportPageCount = 1,
+                key = tabPagerState::tabAt,
                 modifier = Modifier
                     .padding(
                         start = safeDrawingPadding.first,
@@ -430,9 +418,9 @@ fun MainPages(
                         end = safeDrawingPadding.second,
                         bottom = 0.dp
                     )
-            ) { index ->
+            ) { page ->
                 // the tab can be removed while its page is still there
-                val tab = tabList.getOrNull(index) ?: return@HorizontalPager
+                val tab = tabList.getOrNull(tabPagerState.tabAt(page)) ?: return@HorizontalPager
 
                 when {
                     tab.isCustom -> {
@@ -560,7 +548,7 @@ fun MainPages(
                             exit = fadeOut() + slideOutVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) { it }
                         ) {
                             MainAppBottomBar(
-                                pagerState = pagerState,
+                                tabPagerState = tabPagerState,
                                 tabs = tabList,
                                 scrollBehaviour = scrollBehaviour,
                                 selectionManager = viewModel.selectionManager,
