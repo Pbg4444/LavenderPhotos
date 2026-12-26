@@ -57,6 +57,8 @@ import com.kaii.photos.permissions.auth.rememberSecureFolderAuthManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+/** @param dismiss hides the sheet, navigating to another screen afterwards closes the dialog itself
+ * @param onDismissed closes the dialog itself, needed whenever [dismiss] isn't followed by navigation */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainDialog(
@@ -67,7 +69,8 @@ fun MainDialog(
     modifier: Modifier = Modifier,
     progressManager: ProgressManager = PhotosApplication.appModule.cloudProgressManager,
     navController: NavController = LocalNavController.current,
-    dismiss: suspend () -> Unit
+    dismiss: suspend () -> Unit,
+    onDismissed: () -> Unit
 ) {
     // remove (weird) drag handle ripple
     CompositionLocalProvider(
@@ -83,6 +86,7 @@ fun MainDialog(
             onDismissRequest = {
                 coroutineScope.launch {
                     dismiss()
+                    onDismissed()
                 }
             },
             contentWindowInsets = {
@@ -228,7 +232,8 @@ fun MainDialog(
                     settingsColumnItems(
                         navController = navController,
                         coroutineScope = coroutineScope,
-                        dismiss = dismiss
+                        dismiss = dismiss,
+                        onDismissed = onDismissed
                     )
                 }
             }

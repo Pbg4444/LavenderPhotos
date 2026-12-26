@@ -40,6 +40,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.withResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -290,16 +291,28 @@ class MainActivity : ComponentActivity() {
                         )
 
                         var lastDestination by remember { mutableStateOf(navController.currentDestination) }
+                        var reopenSettingsDialog by remember { mutableStateOf(false) }
                         OnBackPressedEffect { destination ->
                             val isFromSettings = lastDestination?.route?.startsWith(Screens.Settings::class.qualifiedName!!) == true
                             val isFromImmich = lastDestination?.route?.startsWith(Screens.Immich.Dashboard::class.qualifiedName!!) == true
                             val isMainGrid = destination.hasRoute(Screens.MainPages.MainGrid.GridView::class)
 
                             if ((isFromSettings || isFromImmich) && isMainGrid) {
-                                navController.navigate(Screens.MainPages.MainGrid.SettingsDialog)
+                                reopenSettingsDialog = true
                             }
 
                             lastDestination = destination
+                        }
+
+                        // wait for the (predictive) back transition to finish, otherwise
+                        // the dialog's window opens in the middle of the back gesture
+                        LaunchedEffect(reopenSettingsDialog) {
+                            if (reopenSettingsDialog) {
+                                it.lifecycle.withResumed {
+                                    navController.navigate(Screens.MainPages.MainGrid.SettingsDialog)
+                                }
+                                reopenSettingsDialog = false
+                            }
                         }
 
                         LaunchedEffect(Unit) {
@@ -349,7 +362,11 @@ class MainActivity : ComponentActivity() {
                             immichInfo = { immichInfo },
                             dismiss = {
                                 sheetState.hide()
-                                // navController.popBackStack()
+                            },
+                            onDismissed = {
+                                // hiding the sheet doesn't close its window, which would keep consuming all touches.
+                                // pop by route since this can be called when the dialog is already gone
+                                navController.popBackStack<Screens.MainPages.MainGrid.SettingsDialog>(inclusive = true)
                             }
                         )
                     }
