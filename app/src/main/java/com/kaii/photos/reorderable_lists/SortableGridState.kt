@@ -1,6 +1,7 @@
 package com.kaii.photos.reorderable_lists
 
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,12 +16,15 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
+import com.kaii.photos.compose.grids.media.distanceFromTop
+import com.kaii.photos.compose.grids.media.toItemPosition
 import com.kaii.photos.datastore.AlbumSortMode
 import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.state.AlbumGridState
@@ -74,7 +78,8 @@ class SortableGridState(
     var pinAlbumState by mutableStateOf(ActionState.Unselected)
         private set
 
-    fun onDragStart(offset: Offset) {
+    fun onDragStart(pointer: Offset) {
+        val offset = gridState.toItemPosition(pointer)
         lastSortMode = sortMode()
         lastAlbumOrder = albums().map { it.id }
 
@@ -118,12 +123,18 @@ class SortableGridState(
         change.consume()
         itemOffset += offset
 
+        val position = gridState.toItemPosition(change.position)
+
         val targetItem = gridState.layoutInfo.visibleItemsInfo
-            .find { item ->
+            .filter { item ->
                 IntRect(
-                    offset = item.offset,
+                    offset = if (item.key == "PinDeleteRow") pinDeleteRowOffset(item) else item.offset,
                     size = item.size
-                ).contains(change.position.round())
+                ).contains(position.round())
+            }
+            .let { items ->
+                // displayed above everything else
+                items.find { it.key == "PinDeleteRow" } ?: items.firstOrNull()
             }
 
         val currentLazyItem =
@@ -132,7 +143,7 @@ class SortableGridState(
             }
 
         val distanceFromBottom = gridState.layoutInfo.viewportSize.height - change.position.y
-        val distanceFromTop = change.position.y // for clarity
+        val distanceFromTop = gridState.distanceFromTop(change.position)
 
         scrollSpeed = when {
             distanceFromBottom < scrollThreshold -> scrollThreshold - distanceFromBottom
@@ -146,7 +157,7 @@ class SortableGridState(
             itemScale = selectedScale
 
             val rect = Rect(
-                offset = targetItem.offset.toOffset(),
+                offset = pinDeleteRowOffset(targetItem).toOffset(),
                 size = targetItem.size.toSize().copy(
                     width =
                         when {
@@ -159,7 +170,7 @@ class SortableGridState(
                 )
             )
 
-            if (rect.contains(change.position)) {
+            if (rect.contains(position)) {
                 pinAlbumState = getPinAlbumState(true)
                 deleteAlbumState = getDeleteAlbumState(selectedItem, false)
             } else {
@@ -247,6 +258,15 @@ class SortableGridState(
 
         onDragCancel() // all failed case
     }
+
+    /** sticky headers ignore content padding, so the row needs to be moved out from behind the top bar */
+    fun pinDeleteRowTranslation(): Int =
+        gridState.layoutInfo.visibleItemsInfo
+            .find { it.key == "PinDeleteRow" }
+            ?.let { pinDeleteRowOffset(it).y - it.offset.y } ?: 0
+
+    private fun pinDeleteRowOffset(item: LazyGridItemInfo): IntOffset =
+        item.offset.copy(y = item.offset.y.coerceAtLeast(0))
 
     fun scrollBy(scrolledBy: Float) {
         itemOffset += Offset(x = 0f, y = scrolledBy)

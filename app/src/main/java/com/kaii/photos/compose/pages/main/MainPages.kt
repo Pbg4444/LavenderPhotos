@@ -64,9 +64,11 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.kaii.photos.R
 import com.kaii.photos.compose.FolderIsEmpty
 import com.kaii.photos.compose.MediaPickerConfirmButton
+import com.kaii.photos.compose.app_bars.HidingTopBar
 import com.kaii.photos.compose.app_bars.getAppBarContentTransition
 import com.kaii.photos.compose.app_bars.main_bars.MainAppBottomBar
 import com.kaii.photos.compose.app_bars.main_bars.MainAppTopBar
+import com.kaii.photos.compose.app_bars.rememberHidingTopBarState
 import com.kaii.photos.compose.side_effects.FileOperationProgressEffect
 import com.kaii.photos.compose.side_effects.SharePhotoEffect
 import com.kaii.photos.compose.widgets.rememberDeviceOrientation
@@ -152,6 +154,7 @@ fun MainPages(
     )
 
     val isSelecting by viewModel.selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
+    val topBarState = rememberHidingTopBarState(locked = isSelecting)
     var showTagDialog by remember { mutableStateOf(false) }
 
     val tagViewModel = viewModel<TagViewModel>(
@@ -207,22 +210,24 @@ fun MainPages(
         topBar = {
             val groups by viewModel.groups.collectAsStateWithLifecycle()
 
-            MainAppTopBar(
-                alternate = { isSelecting },
-                selectionManager = viewModel.selectionManager,
-                immichInfo = { immichInfo },
-                showAddAlbumButton = {
-                    tabList.isNotEmpty() && tabList[pagerState.settledPage] == DefaultTabs.TabTypes.albums
-                },
-                showTagDialog = { showTagDialog },
-                isFromMediaPicker = incomingIntent != null,
-                groups = { groups },
-                setShowTagDialog = {
-                    showTagDialog = true
-                },
-                addAlbum = viewModel::addAlbum,
-                addGroup = viewModel::addGroup
-            )
+            HidingTopBar(state = topBarState) {
+                MainAppTopBar(
+                    alternate = { isSelecting },
+                    selectionManager = viewModel.selectionManager,
+                    immichInfo = { immichInfo },
+                    showAddAlbumButton = {
+                        tabList.isNotEmpty() && tabList[pagerState.settledPage] == DefaultTabs.TabTypes.albums
+                    },
+                    showTagDialog = { showTagDialog },
+                    isFromMediaPicker = incomingIntent != null,
+                    groups = { groups },
+                    setShowTagDialog = {
+                        showTagDialog = true
+                    },
+                    addAlbum = viewModel::addAlbum,
+                    addGroup = viewModel::addGroup
+                )
+            }
         },
         bottomBar = {
             LaunchedEffect(Unit) {
@@ -250,6 +255,7 @@ fun MainPages(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier
             .fillMaxSize()
+            .nestedScroll(topBarState.nestedScrollConnection)
             .nestedScroll(
                 object : NestedScrollConnection {
                     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
@@ -343,6 +349,7 @@ fun MainPages(
                 snapshotFlow { pagerState.currentPage }.collectLatest {
                     setupNextScreen(window = window)
                     viewModel.selectionManager.clear()
+                    topBarState.show() // each page has its own scroll position
 
                     if (lastPage != tabList.indexOf(DefaultTabs.TabTypes.search)) {
                         searchViewModel.clear()
@@ -417,7 +424,7 @@ fun MainPages(
                 modifier = Modifier
                     .padding(
                         start = safeDrawingPadding.first,
-                        top = padding.calculateTopPadding(),
+                        top = topBarState.containerTopPadding(padding),
                         end = safeDrawingPadding.second,
                         bottom = 0.dp
                     )
@@ -445,7 +452,9 @@ fun MainPages(
                             cacheThumbnails = { cacheThumbnails },
                             thumbnailSize = { thumbnailSize },
                             useRoundedCorners = { useRoundedCorners },
-                            vibrateOnClick = { vibrateOnClick }
+                            vibrateOnClick = { vibrateOnClick },
+                            contentPadding = topBarState.gridPadding(padding),
+                            onScrolledToTop = topBarState::show
                         )
                     }
 
@@ -469,12 +478,19 @@ fun MainPages(
                             cacheThumbnails = { cacheThumbnails },
                             thumbnailSize = { thumbnailSize },
                             useRoundedCorners = { useRoundedCorners },
-                            vibrateOnClick = { vibrateOnClick }
+                            vibrateOnClick = { vibrateOnClick },
+                            contentPadding = topBarState.gridPadding(padding),
+                            onScrolledToTop = topBarState::show
                         )
                     }
 
                     tab == DefaultTabs.TabTypes.secure -> {
-                        SecureFolderEntryPage()
+                        Box(
+                            modifier = Modifier
+                                .padding(topBarState.gridPadding(padding))
+                        ) {
+                            SecureFolderEntryPage()
+                        }
                     }
 
                     tab == DefaultTabs.TabTypes.albums -> {
@@ -492,6 +508,8 @@ fun MainPages(
                             migrateFav = { migrateFav },
                             autoDetect = { autoDetect },
                             isMediaPicker = incomingIntent != null,
+                            contentPadding = topBarState.gridPadding(padding),
+                            onScrolledToTop = topBarState::show,
                             setAlbumSortMode = viewModel::setAlbumSortMode,
                             setAlbumOrder = viewModel::setAlbumOrder,
                             addAlbumToGroup = viewModel::addAlbumToGroup,
@@ -505,7 +523,9 @@ fun MainPages(
                             viewModel = searchViewModel,
                             selectionManager = viewModel.selectionManager,
                             isMediaPicker = incomingIntent != null,
-                            isMultiSelectMode = incomingIntent.isMultiSelect
+                            isMultiSelectMode = incomingIntent.isMultiSelect,
+                            topBarState = topBarState,
+                            contentPadding = topBarState.gridPadding(padding)
                         )
                     }
 

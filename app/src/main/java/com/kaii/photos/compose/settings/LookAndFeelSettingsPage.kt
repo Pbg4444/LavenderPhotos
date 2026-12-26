@@ -87,6 +87,8 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
     val blurViews by settings.getBlurViews().collectAsStateWithLifecycle(initialValue = false)
     val vibrateOnMediaClick by settings.getVibrateOnMediaClick().collectAsStateWithLifecycle(initialValue = false)
 
+    val hideTopBarOnScroll by settings.getHideTopBarOnScroll().collectAsStateWithLifecycle(initialValue = false)
+
     LookAndFeelSettingsPageImpl(
         navController = LocalNavController.current,
         languagePickerState = remember {
@@ -105,6 +107,7 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
         useBlackBackground = { useBlackBackground },
         blurViews = { blurViews },
         vibrateOnMediaClick = { vibrateOnMediaClick },
+        hideTopBarOnScroll = { hideTopBarOnScroll },
         modifier = modifier,
         setDisplayDateFormat = settings::setDisplayDateFormat,
         setUseRoundedCorners = settings::setUseRoundedCorners,
@@ -114,7 +117,8 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
         setTopBarDetailsFormat = settings::setTopBarDetailsFormat,
         setUseBlackBackground = settings::setUseBlackBackgroundForViews,
         setBlurViews = settings::setBlurViews,
-        setVibrateOnMediaClick = settings::setVibrateOnMediaClick
+        setVibrateOnMediaClick = settings::setVibrateOnMediaClick,
+        setHideTopBarOnScroll = settings::setHideTopBarOnScroll
     )
 }
 
@@ -143,6 +147,7 @@ private fun LookAndFeelSettingsPagePreview() {
         useBlackBackground = { false },
         blurViews = { false },
         vibrateOnMediaClick = { true },
+        hideTopBarOnScroll = { false },
         modifier = Modifier,
         setDisplayDateFormat = {},
         setUseRoundedCorners = {},
@@ -152,7 +157,8 @@ private fun LookAndFeelSettingsPagePreview() {
         setTopBarDetailsFormat = {},
         setUseBlackBackground = {},
         setBlurViews = {},
-        setVibrateOnMediaClick = {}
+        setVibrateOnMediaClick = {},
+        setHideTopBarOnScroll = {}
     )
 }
 
@@ -170,6 +176,7 @@ private fun LookAndFeelSettingsPageImpl(
     useBlackBackground: () -> Boolean,
     blurViews: () -> Boolean,
     vibrateOnMediaClick: () -> Boolean,
+    hideTopBarOnScroll: () -> Boolean,
     modifier: Modifier,
     setDisplayDateFormat: (value: DisplayDateFormat) -> Unit,
     setUseRoundedCorners: (value: Boolean) -> Unit,
@@ -179,7 +186,8 @@ private fun LookAndFeelSettingsPageImpl(
     setTopBarDetailsFormat: (value: TopBarDetailsFormat) -> Unit,
     setUseBlackBackground: (value: Boolean) -> Unit,
     setBlurViews: (value: Boolean) -> Unit,
-    setVibrateOnMediaClick: (value: Boolean) -> Unit
+    setVibrateOnMediaClick: (value: Boolean) -> Unit,
+    setHideTopBarOnScroll: (value: Boolean) -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -357,6 +365,18 @@ private fun LookAndFeelSettingsPageImpl(
                     showBackground = false,
                     checked = vibrateOnMediaClick(),
                     onSwitchClick = setVibrateOnMediaClick
+                )
+            }
+
+            item {
+                PreferencesSwitchRow(
+                    title = stringResource(id = R.string.look_and_feel_hide_top_bar),
+                    summary = stringResource(id = R.string.look_and_feel_hide_top_bar_desc),
+                    position = RowPosition.Single,
+                    iconResID = R.drawable.swipe,
+                    showBackground = false,
+                    checked = hideTopBarOnScroll(),
+                    onSwitchClick = setHideTopBarOnScroll
                 )
             }
 

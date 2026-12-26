@@ -1,5 +1,6 @@
 package com.kaii.photos.compose.pages.main
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.paging.compose.LazyPagingItems
@@ -23,7 +24,9 @@ fun MainGridView(
     useRoundedCorners: () -> Boolean,
     vibrateOnClick: () -> Boolean,
     modifier: Modifier = Modifier,
-    viewProperties: ViewProperties = ViewProperties.Main
+    viewProperties: ViewProperties = ViewProperties.Main,
+    contentPadding: PaddingValues = PaddingValues(),
+    onScrolledToTop: () -> Unit = {}
 ) {
     PhotoGrid(
         pagingItems = items,
@@ -39,6 +42,8 @@ fun MainGridView(
         thumbnailSize = thumbnailSize,
         useRoundedCorners = useRoundedCorners,
         vibrateOnClick = vibrateOnClick,
-        modifier = modifier
+        modifier = modifier,
+        contentPadding = contentPadding,
+        onScrolledToTop = onScrolledToTop
     )
 }

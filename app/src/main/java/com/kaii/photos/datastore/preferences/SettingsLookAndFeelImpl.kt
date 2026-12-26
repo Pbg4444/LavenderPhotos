@@ -27,6 +27,7 @@ class SettingsLookAndFeelImpl(
     private val topBarDetailsFormat = intPreferencesKey("look_and_feel_top_bar_details_format")
     private val blurForViews = booleanPreferencesKey("look_and_feel_blur_views")
     private val vibrateOnMediaClick = booleanPreferencesKey("look_and_feel_vibrate_on_media_click")
+    private val hideTopBarOnScroll = booleanPreferencesKey("look_and_feel_hide_top_bar_on_scroll")
 
     fun getDisplayDateFormat(): Flow<DisplayDateFormat> =
         context.datastore.data.map {
@@ -126,6 +127,18 @@ class SettingsLookAndFeelImpl(
     fun setVibrateOnMediaClick(value: Boolean) = scope.launch {
         context.datastore.edit {
             it[vibrateOnMediaClick] = value
+        }
+    }
+
+    /** hide the top bar of grids when scrolling down, and draw their content behind the status bar */
+    fun getHideTopBarOnScroll(): Flow<Boolean> =
+        context.datastore.data.map {
+            it[hideTopBarOnScroll] == true
+        }
+
+    fun setHideTopBarOnScroll(value: Boolean) = scope.launch {
+        context.datastore.edit {
+            it[hideTopBarOnScroll] = value
         }
     }
 

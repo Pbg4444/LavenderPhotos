@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -40,6 +41,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.PhotosApplication
 import com.kaii.photos.compose.ViewProperties
+import com.kaii.photos.compose.app_bars.HidingTopBar
+import com.kaii.photos.compose.app_bars.rememberHidingTopBarState
 import com.kaii.photos.compose.app_bars.secure_folder.SecureFolderViewBottomAppBar
 import com.kaii.photos.compose.app_bars.secure_folder.SecureFolderViewTopAppBar
 import com.kaii.photos.compose.grids.media.PhotoGrid
@@ -136,15 +139,20 @@ fun SecureFolderView(
 
     val items = viewModel.gridMediaFlow.collectAsLazyPagingItems()
 
+    val isSelectingItems by viewModel.selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
+    val topBarState = rememberHidingTopBarState(locked = isSelectingItems)
+
     Scaffold(
         topBar = {
             val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
-            SecureFolderViewTopAppBar(
-                isLoading = { isLoading },
-                selectionManager = viewModel.selectionManager,
-                onBackClicked = navController::popBackStack
-            )
+            HidingTopBar(state = topBarState) {
+                SecureFolderViewTopAppBar(
+                    isLoading = { isLoading },
+                    selectionManager = viewModel.selectionManager,
+                    onBackClicked = navController::popBackStack
+                )
+            }
         },
         bottomBar = {
             val isSelecting by viewModel.selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
@@ -166,7 +174,8 @@ fun SecureFolderView(
             }
         },
         modifier = Modifier
-            .fillMaxSize(1f),
+            .fillMaxSize(1f)
+            .nestedScroll(topBarState.nestedScrollConnection)
     ) { padding ->
         val isLandscape by rememberDeviceOrientation()
 
@@ -186,7 +195,7 @@ fun SecureFolderView(
             modifier = Modifier
                 .padding(
                     start = safeDrawingPadding.first,
-                    top = padding.calculateTopPadding(),
+                    top = topBarState.containerTopPadding(padding),
                     end = safeDrawingPadding.second,
                     bottom = 0.dp
                 )
@@ -220,7 +229,9 @@ fun SecureFolderView(
                 vibrateOnClick = { vibrateOnClick },
                 isMediaPicker = false,
                 isMultiSelectMode = true,
-                isMainPage = false
+                isMainPage = false,
+                contentPadding = topBarState.gridPadding(padding),
+                onScrolledToTop = topBarState::show
             )
         }
     }
