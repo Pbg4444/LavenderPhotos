@@ -44,6 +44,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
 import com.kaii.photos.LocalNavController
+import com.kaii.photos.PhotosApplication
 import com.kaii.photos.compose.FolderIsEmpty
 import com.kaii.photos.compose.ViewProperties
 import com.kaii.photos.compose.widgets.FloatingScrollbar
@@ -340,11 +341,17 @@ private fun DeviceMedia(
                 .fillMaxHeight(1f)
                 .wrapContentWidth()
         ) {
-            FloatingScrollbar(
-                gridState = gridState,
-                spacerHeight = spacerHeight,
-                pagingItems = pagingItems
-            )
+            val showScrollbar by remember {
+                PhotosApplication.appModule.settings.lookAndFeel.getShowScrollbar()
+            }.collectAsStateWithLifecycle(initialValue = true)
+
+            if (showScrollbar) {
+                FloatingScrollbar(
+                    gridState = gridState,
+                    spacerHeight = spacerHeight,
+                    pagingItems = pagingItems
+                )
+            }
         }
     }
 }
