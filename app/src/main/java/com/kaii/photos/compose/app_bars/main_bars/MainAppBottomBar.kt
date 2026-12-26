@@ -86,9 +86,9 @@ fun MainAppBottomBar(
         initialFirstVisibleItemIndex = pagerState.currentPage
     )
 
-    val currentTab by retain {
+    val currentTab by retain(tabs) {
         derivedStateOf {
-            tabs[pagerState.currentPage]
+            tabs[pagerState.currentPage.coerceAtMost(tabs.lastIndex)]
         }
     }
 

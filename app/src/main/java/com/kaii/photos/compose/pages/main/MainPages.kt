@@ -213,7 +213,7 @@ fun MainPages(
                 selectionManager = viewModel.selectionManager,
                 immichInfo = { immichInfo },
                 showAddAlbumButton = {
-                    tabList.isNotEmpty() && tabList[pagerState.settledPage] == DefaultTabs.TabTypes.albums
+                    tabList.getOrNull(pagerState.settledPage) == DefaultTabs.TabTypes.albums
                 },
                 showTagDialog = { showTagDialog },
                 isFromMediaPicker = incomingIntent != null,
@@ -424,7 +424,8 @@ fun MainPages(
                         bottom = 0.dp
                     )
             ) { index ->
-                val tab = tabList[index]
+                // the tab can be removed while its page is still there
+                val tab = tabList.getOrNull(index) ?: return@HorizontalPager
 
                 when {
                     tab.isCustom -> {
