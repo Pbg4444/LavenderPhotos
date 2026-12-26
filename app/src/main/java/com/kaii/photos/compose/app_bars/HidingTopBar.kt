@@ -1,16 +1,9 @@
 package com.kaii.photos.compose.app_bars
 
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -36,8 +29,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
-private const val STATUS_BAR_SCRIM_ALPHA = 0.6f
 
 /** Moves a top bar off-screen, status bar area included, along with the content scrolling beneath it.
  *
@@ -131,29 +122,17 @@ fun rememberHidingTopBarState(locked: Boolean = false): HidingTopBarState {
     return state
 }
 
-/** Wraps a top bar so it follows [state], leaving a translucent scrim behind the status bar when it is hidden. */
+/** Wraps a top bar so it follows [state], the content is fully visible behind the status bar when it is hidden. */
 @Composable
 fun HidingTopBar(
     state: HidingTopBarState,
     content: @Composable () -> Unit
 ) {
-    Box {
-        if (state.enabled) {
-            // below the bar, so only visible once the bar moves out of the way
-            Spacer(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .windowInsetsTopHeight(WindowInsets.statusBars)
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = STATUS_BAR_SCRIM_ALPHA))
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .onSizeChanged { state.onHeightChanged(it.height) }
-                .offset { IntOffset(x = 0, y = state.offset.roundToInt()) }
-        ) {
-            content()
-        }
+    Box(
+        modifier = Modifier
+            .onSizeChanged { state.onHeightChanged(it.height) }
+            .offset { IntOffset(x = 0, y = state.offset.roundToInt()) }
+    ) {
+        content()
     }
 }
