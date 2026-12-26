@@ -18,12 +18,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalFocusManager
@@ -101,14 +104,19 @@ private fun Modifier.keepFocus(): Modifier {
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val inputMode = LocalInputModeManager.current.inputMode
+    var hasFocus by remember { mutableStateOf(false) }
 
     LaunchedEffect(inputMode) {
-        focusManager.clearFocus()
-        focusRequester.requestFocus()
+        // typing changes the input mode too, don't take the focus from a text field
+        if (!hasFocus) {
+            focusManager.clearFocus()
+            focusRequester.requestFocus()
+        }
     }
 
     return this
         .focusRequester(focusRequester)
+        .onFocusChanged { hasFocus = it.hasFocus }
         .focusProperties { onExit = { cancelFocusChange() } }
         .focusGroup()
 }

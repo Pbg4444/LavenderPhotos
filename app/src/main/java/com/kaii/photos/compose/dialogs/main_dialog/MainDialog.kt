@@ -1,5 +1,9 @@
 package com.kaii.photos.compose.dialogs.main_dialog
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.PhotosApplication
 import com.kaii.photos.R
@@ -44,17 +50,22 @@ import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.file_management.sync.ProgressManager
 import com.kaii.photos.helpers.RowPosition
+import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.TextStylingConstants
+import com.kaii.photos.permissions.StartupManager
 import com.kaii.photos.permissions.auth.rememberSecureFolderAuthManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** @param dismiss hides and closes the dialog. Not needed before opening a screen
- * that should lead back to the dialog, since it stays open underneath */
+/** @param dialogNavController navigates between the pages inside the dialog
+ * @param navController navigates to screens outside of it, call [dismiss] first so it doesn't stay open underneath
+ * @param dismiss hides and closes the dialog */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainDialog(
     sheetState: SheetState,
+    dialogNavController: NavHostController,
+    startupManager: StartupManager,
     coroutineScope: CoroutineScope,
     extraSecureFolderEntry: () -> Boolean,
     immichInfo: () -> ImmichBasicInfo,
@@ -71,7 +82,7 @@ fun MainDialog(
 
         OverlayBottomSheet(
             sheetState = sheetState,
-            tonalElevation = 16.dp,
+            tonalElevation = 0.dp, // would tint the pages
             shape = RoundedCornerShape(24.dp, 24.dp, 0.dp, 0.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             onDismissRequest = {
@@ -90,82 +101,143 @@ fun MainDialog(
             CompositionLocalProvider(
                 LocalRippleConfiguration provides RippleConfiguration()
             ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .padding(start = 24.dp, end = 24.dp)
-                        .clip(RoundedCornerShape(size = 32.dp)),
-                    verticalArrangement = Arrangement.spacedBy(
-                        space = 4.dp,
-                        alignment = Alignment.Top
-                    ),
-                    horizontalAlignment = Alignment.Start
+                // the pages use the background color, make them match the sheet
+                val colorScheme = MaterialTheme.colorScheme
+                MaterialTheme(
+                    colorScheme = colorScheme.copy(
+                        background = colorScheme.surfaceContainerLow,
+                        surface = colorScheme.surfaceContainerLow
+                    )
                 ) {
-                    item {
-                        if (immichInfo().username.isNotBlank()) {
-                            MainDialogUserInfo(immichInfo = immichInfo)
-                        } else {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(space = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.lavender_no_padding),
-                                    contentDescription = stringResource(id = R.string.app_name_full),
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier
-                                        .size(72.dp)
-                                        .clip(CircleShape)
-                                        .background(color = MaterialTheme.colorScheme.primary)
-                                        .padding(all = 12.dp)
-                                )
-
-                                Text(
-                                    text = stringResource(id = R.string.app_name_full),
-                                    fontSize = TextStylingConstants.LARGE_TEXT_SIZE.sp,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
+                    CompositionLocalProvider(
+                        LocalNavController provides dialogNavController
+                    ) {
+                        NavHost(
+                            navController = dialogNavController,
+                            startDestination = Screens.Settings.Menu,
+                            enterTransition = {
+                                slideInHorizontally { width -> width } + fadeIn()
+                            },
+                            exitTransition = {
+                                slideOutHorizontally { width -> -width } + fadeOut()
+                            },
+                            popExitTransition = {
+                                slideOutHorizontally { width -> width } + fadeOut()
+                            },
+                            popEnterTransition = {
+                                slideInHorizontally { width -> -width } + fadeIn()
+                            }
+                        ) {
+                            page<Screens.Settings.Menu>(navController = dialogNavController) {
+                                Menu(
+                                    coroutineScope = coroutineScope,
+                                    extraSecureFolderEntry = extraSecureFolderEntry,
+                                    immichInfo = immichInfo,
+                                    progressManager = progressManager,
+                                    navController = navController,
+                                    dialogNavController = dialogNavController,
+                                    dismiss = dismiss
                                 )
                             }
-                        }
-                    }
 
-                    if (extraSecureFolderEntry()) {
-                        item {
-                            PreferencesSeparatorText(
-                                text = stringResource(id = R.string.management)
-                            )
-                        }
-                    }
-
-                    if (extraSecureFolderEntry()) {
-                        item {
-                            val authManager = rememberSecureFolderAuthManager(
-                                coroutineScope = coroutineScope,
-                                extraAction = dismiss
+                            settingsPages(
+                                navController = dialogNavController,
+                                startupManager = startupManager
                             )
 
-                            ExpressiveDialogRow(
-                                title = stringResource(id = R.string.secure_folder),
-                                icon = painterResource(id = R.drawable.secure_folder),
-                                position = RowPosition.Single,
-                                onClick = {
-                                    authManager.authenticate()
-                                }
-                            )
+                            immichPages(navController = dialogNavController)
                         }
                     }
+                }
+            }
+        }
+    }
+}
 
-                    settingsColumnItems(
-                        progressManager = progressManager,
-                        navController = navController,
-                        coroutineScope = coroutineScope,
-                        dismiss = dismiss
+@Composable
+private fun Menu(
+    coroutineScope: CoroutineScope,
+    extraSecureFolderEntry: () -> Boolean,
+    immichInfo: () -> ImmichBasicInfo,
+    progressManager: ProgressManager,
+    navController: NavController,
+    dialogNavController: NavController,
+    dismiss: suspend () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier
+            .padding(start = 24.dp, end = 24.dp)
+            .clip(RoundedCornerShape(size = 32.dp)),
+        verticalArrangement = Arrangement.spacedBy(
+            space = 4.dp,
+            alignment = Alignment.Top
+        ),
+        horizontalAlignment = Alignment.Start
+    ) {
+        item {
+            if (immichInfo().username.isNotBlank()) {
+                MainDialogUserInfo(immichInfo = immichInfo)
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(space = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.lavender_no_padding),
+                        contentDescription = stringResource(id = R.string.app_name_full),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(CircleShape)
+                            .background(color = MaterialTheme.colorScheme.primary)
+                            .padding(all = 12.dp)
+                    )
+
+                    Text(
+                        text = stringResource(id = R.string.app_name_full),
+                        fontSize = TextStylingConstants.LARGE_TEXT_SIZE.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
                     )
                 }
             }
         }
+
+        if (extraSecureFolderEntry()) {
+            item {
+                PreferencesSeparatorText(
+                    text = stringResource(id = R.string.management)
+                )
+            }
+        }
+
+        if (extraSecureFolderEntry()) {
+            item {
+                val authManager = rememberSecureFolderAuthManager(
+                    coroutineScope = coroutineScope,
+                    navController = navController,
+                    extraAction = dismiss
+                )
+
+                ExpressiveDialogRow(
+                    title = stringResource(id = R.string.secure_folder),
+                    icon = painterResource(id = R.drawable.secure_folder),
+                    position = RowPosition.Single,
+                    onClick = {
+                        authManager.authenticate()
+                    }
+                )
+            }
+        }
+
+        settingsColumnItems(
+            progressManager = progressManager,
+            navController = dialogNavController,
+            coroutineScope = coroutineScope,
+            dismiss = dismiss
+        )
     }
 }

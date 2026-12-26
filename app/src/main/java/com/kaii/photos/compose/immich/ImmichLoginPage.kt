@@ -1,6 +1,8 @@
 package com.kaii.photos.compose.immich
 
 import android.content.Intent
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -157,6 +160,17 @@ private fun ImmichLoginPageImpl(
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    // imePadding already makes space for the keyboard, so don't let the window move up as well
+    val window = LocalActivity.current?.window
+    DisposableEffect(window) {
+        val softInputMode = window?.attributes?.softInputMode
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
+        onDispose {
+            if (softInputMode != null) window.setSoftInputMode(softInputMode)
+        }
+    }
 
     Scaffold(
         topBar = {

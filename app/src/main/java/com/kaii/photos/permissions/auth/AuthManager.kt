@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.navigation.NavController
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.R
 import com.kaii.photos.helpers.Screens
@@ -60,11 +61,11 @@ class AuthManager(
 @Composable
 fun rememberSecureFolderAuthManager(
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
+    navController: NavController = LocalNavController.current,
     extraAction: (suspend () -> Unit)? = null
 ): AuthManager {
     val context = LocalContext.current
     val resources = LocalResources.current
-    val navController = LocalNavController.current
 
     return remember {
         AuthManager(

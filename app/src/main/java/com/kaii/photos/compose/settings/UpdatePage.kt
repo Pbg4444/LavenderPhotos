@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.kaii.photos.LocalNavController
@@ -68,6 +69,7 @@ import com.kaii.photos.compose.widgets.news.NewsList
 import com.kaii.photos.domain.news.News
 import com.kaii.photos.domain.news.UpdateState
 import com.kaii.photos.helpers.TextStylingConstants
+import com.kaii.photos.models.UpdaterViewModel
 import com.kaii.photos.presentation.ui.theme.ThemeConfiguration
 import com.kaii.photos.ui.theme.LocalExtraColorsPalette
 import com.kaii.photos.ui.theme.PhotosTheme
@@ -112,6 +114,22 @@ private fun UpdatePagePreview() {
             onRefresh = {}
         )
     }
+}
+
+@Composable
+fun UpdatesPage(
+    viewModel: UpdaterViewModel
+) {
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val news by viewModel.news.collectAsStateWithLifecycle()
+    val showUpdateNotice by viewModel.showUpdateNotice.collectAsStateWithLifecycle()
+
+    UpdatesPage(
+        updateState = { updateState },
+        news = { news },
+        showUpdateNotice = { showUpdateNotice },
+        onRefresh = viewModel::refresh
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
