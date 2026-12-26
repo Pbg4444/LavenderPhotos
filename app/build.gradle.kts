@@ -50,6 +50,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // allows installing alongside the release version
+            applicationIdSuffix = ".test"
+        }
+
         release {
             isMinifyEnabled = true
             isShrinkResources = true

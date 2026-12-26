@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
+import com.kaii.photos.BuildConfig
 import com.kaii.photos.compose.app_bars.BottomAppBarItem
 import com.kaii.photos.mediastore.MediaType
 
@@ -67,7 +68,7 @@ fun getAvailableEditorsForType(
             name = info.loadLabel(context.packageManager).toString(),
             packageName = info.activityInfo.packageName
         ).takeIf { app ->
-            app.packageName != "com.kaii.photos"
+            app.packageName != BuildConfig.APPLICATION_ID
         }
     }
 }
