@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.integration.compose.GlideImage
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -30,14 +31,10 @@ import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.TextStylingConstants
 import com.kaii.photos.mediastore.ImmichInfo
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 @Composable
 fun MainDialogUserInfo(
-    coroutineScope: CoroutineScope,
-    immichInfo: () -> ImmichBasicInfo,
-    dismiss: suspend () -> Unit
+    immichInfo: () -> ImmichBasicInfo
 ) {
     Column(
         modifier = Modifier
@@ -53,12 +50,12 @@ fun MainDialogUserInfo(
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .clickable(enabled = immichInfo().username.isNotBlank()) {
-                    coroutineScope.launch {
-                        dismiss()
+                .clickable(
+                    enabled = immichInfo().username.isNotBlank(),
+                    onClick = dropUnlessResumed {
                         navController.navigate(Screens.Immich.Dashboard)
                     }
-                }
+                )
         )
 
         val resources = LocalResources.current

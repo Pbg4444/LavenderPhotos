@@ -17,6 +17,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,12 +42,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.withResumed
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
@@ -97,7 +97,6 @@ import com.kaii.photos.domain.files.FileOperationItemMetadata
 import com.kaii.photos.domain.news.UpdateState
 import com.kaii.photos.helpers.AnimationConstants
 import com.kaii.photos.helpers.NullableByteArrayNavType
-import com.kaii.photos.helpers.OnBackPressedEffect
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.models.CustomAlbumViewModel
 import com.kaii.photos.models.EditorViewModel
@@ -290,31 +289,6 @@ class MainActivity : ComponentActivity() {
                             screenScope = Screens.MainPages
                         )
 
-                        var lastDestination by remember { mutableStateOf(navController.currentDestination) }
-                        var reopenSettingsDialog by remember { mutableStateOf(false) }
-                        OnBackPressedEffect { destination ->
-                            val isFromSettings = lastDestination?.route?.startsWith(Screens.Settings::class.qualifiedName!!) == true
-                            val isFromImmich = lastDestination?.route?.startsWith(Screens.Immich.Dashboard::class.qualifiedName!!) == true
-                            val isMainGrid = destination.hasRoute(Screens.MainPages.MainGrid.GridView::class)
-
-                            if ((isFromSettings || isFromImmich) && isMainGrid) {
-                                reopenSettingsDialog = true
-                            }
-
-                            lastDestination = destination
-                        }
-
-                        // wait for the (predictive) back transition to finish, otherwise
-                        // the dialog's window opens in the middle of the back gesture
-                        LaunchedEffect(reopenSettingsDialog) {
-                            if (reopenSettingsDialog) {
-                                it.lifecycle.withResumed {
-                                    navController.navigate(Screens.MainPages.MainGrid.SettingsDialog)
-                                }
-                                reopenSettingsDialog = false
-                            }
-                        }
-
                         LaunchedEffect(Unit) {
                             viewModel.updateStateChannel.collectLatest { updateState ->
                                 if (updateState == UpdateState.Available) {
@@ -332,43 +306,49 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        MainPages(
-                            viewModel = viewModel,
-                            searchViewModel = searchViewModel,
-                            deviceAlbums = { deviceAlbums },
-                            window = window,
-                            incomingIntent = null,
-                            refreshAlbums = PhotosApplication.appModule.albumGridState::refresh
-                        )
-                    }
+                        var showMainDialog by rememberSaveable { mutableStateOf(false) }
 
-                    dialog<Screens.MainPages.MainGrid.SettingsDialog> {
-                        val viewModel = it.sharedViewModel<MainDialogViewModel>(
-                            screenScope = Screens.MainPages
-                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                        ) {
+                            MainPages(
+                                viewModel = viewModel,
+                                searchViewModel = searchViewModel,
+                                deviceAlbums = { deviceAlbums },
+                                window = window,
+                                incomingIntent = null,
+                                refreshAlbums = PhotosApplication.appModule.albumGridState::refresh,
+                                showMainDialog = {
+                                    showMainDialog = true
+                                }
+                            )
 
-                        val sheetState = rememberBottomSheetState(
-                            initialValue = SheetValue.Hidden,
-                            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-                        )
+                            if (showMainDialog) {
+                                val mainDialogViewModel = it.sharedViewModel<MainDialogViewModel>(
+                                    screenScope = Screens.MainPages
+                                )
 
-                        val extraSecureFolderNavEntry by viewModel.extraSecureFolderNavEntry.collectAsStateWithLifecycle()
-                        val immichInfo by viewModel.immichInfo.collectAsStateWithLifecycle()
+                                val sheetState = rememberBottomSheetState(
+                                    initialValue = SheetValue.Hidden,
+                                    enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+                                )
 
-                        MainDialog(
-                            sheetState = sheetState,
-                            coroutineScope = coroutineScope,
-                            extraSecureFolderEntry = { extraSecureFolderNavEntry },
-                            immichInfo = { immichInfo },
-                            dismiss = {
-                                sheetState.hide()
-                            },
-                            onDismissed = {
-                                // hiding the sheet doesn't close its window, which would keep consuming all touches.
-                                // pop by route since this can be called when the dialog is already gone
-                                navController.popBackStack<Screens.MainPages.MainGrid.SettingsDialog>(inclusive = true)
+                                val extraSecureFolderNavEntry by mainDialogViewModel.extraSecureFolderNavEntry.collectAsStateWithLifecycle()
+                                val immichInfo by mainDialogViewModel.immichInfo.collectAsStateWithLifecycle()
+
+                                MainDialog(
+                                    sheetState = sheetState,
+                                    coroutineScope = coroutineScope,
+                                    extraSecureFolderEntry = { extraSecureFolderNavEntry },
+                                    immichInfo = { immichInfo },
+                                    dismiss = {
+                                        sheetState.hide()
+                                        showMainDialog = false
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
 
                     composable<Screens.MainPages.MainGrid.SinglePhoto>(

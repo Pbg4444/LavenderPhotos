@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
 import com.kaii.photos.R
 import com.kaii.photos.compose.dialogs.user_action.BugReportDialog
@@ -29,8 +30,7 @@ import kotlinx.coroutines.launch
 fun LazyListScope.settingsColumnItems(
     navController: NavController,
     coroutineScope: CoroutineScope,
-    dismiss: suspend () -> Unit,
-    onDismissed: () -> Unit
+    dismiss: suspend () -> Unit
 ) {
     item {
         PreferencesSeparatorText(
@@ -50,11 +50,8 @@ fun LazyListScope.settingsColumnItems(
                     SettingsItems.entries.size - 1 -> RowPosition.Bottom
                     else -> RowPosition.Middle
                 },
-            onClick = {
-                coroutineScope.launch {
-                    dismiss()
-                    navController.navigate(item.screen)
-                }
+            onClick = dropUnlessResumed {
+                navController.navigate(item.screen)
             }
         )
     }
@@ -71,12 +68,8 @@ fun LazyListScope.settingsColumnItems(
             icon = painterResource(id = R.drawable.info),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             position = RowPosition.Top,
-            onClick = {
-                coroutineScope.launch {
-                    dismiss()
-
-                    navController.navigate(Screens.Settings.Misc.AboutPage)
-                }
+            onClick = dropUnlessResumed {
+                navController.navigate(Screens.Settings.Misc.AboutPage)
             }
         )
     }
@@ -95,7 +88,6 @@ fun LazyListScope.settingsColumnItems(
             onClick = {
                 coroutineScope.launch {
                     dismiss()
-                    onDismissed()
                     context.startActivity(item.intent)
                 }
             }
@@ -107,11 +99,8 @@ fun LazyListScope.settingsColumnItems(
             title = stringResource(id = R.string.updates),
             icon = painterResource(id = R.drawable.update),
             position = RowPosition.Bottom,
-            onClick = {
-                coroutineScope.launch {
-                    dismiss()
-                    navController.navigate(Screens.Settings.Misc.UpdatePage)
-                }
+            onClick = dropUnlessResumed {
+                navController.navigate(Screens.Settings.Misc.UpdatePage)
             }
         )
     }
@@ -127,11 +116,8 @@ fun LazyListScope.settingsColumnItems(
             title = stringResource(id = R.string.licenses),
             icon = painterResource(id = R.drawable.license),
             position = RowPosition.Top,
-            onClick = {
-                coroutineScope.launch {
-                    dismiss()
-                    navController.navigate(Screens.Settings.Misc.LicensesPage)
-                }
+            onClick = dropUnlessResumed {
+                navController.navigate(Screens.Settings.Misc.LicensesPage)
             }
         )
     }
@@ -187,7 +173,7 @@ fun LazyListScope.settingsColumnItems(
             title = stringResource(id = R.string.debugging),
             icon = painterResource(id = R.drawable.bug_report),
             position = RowPosition.Bottom,
-            onClick = {
+            onClick = dropUnlessResumed {
                 navController.navigate(Screens.Settings.MainPage.Debugging)
             }
         )

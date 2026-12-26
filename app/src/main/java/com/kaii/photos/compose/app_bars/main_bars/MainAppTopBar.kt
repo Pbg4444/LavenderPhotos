@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
-import com.kaii.photos.LocalNavController
 import com.kaii.photos.R
 import com.kaii.photos.compose.app_bars.DualFunctionTopAppBar
 import com.kaii.photos.compose.dialogs.user_action.AlbumAddChoiceDialog
@@ -38,7 +37,6 @@ import com.kaii.photos.datastore.AlbumGroup
 import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.helpers.AnimationConstants
-import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.grid_management.SelectionManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -52,6 +50,7 @@ fun MainAppTopBar(
     isFromMediaPicker: Boolean,
     groups: () -> List<AlbumGroup>,
     setShowTagDialog: (show: Boolean) -> Unit,
+    showMainDialog: () -> Unit,
     addAlbum: (album: AlbumType) -> Unit,
     addGroup: (name: String) -> Unit
 ) {
@@ -121,10 +120,10 @@ fun MainAppTopBar(
                 }
 
                 if (!isFromMediaPicker) {
-                    val navController = LocalNavController.current
-                    AnimatedLoginIcon(immichInfo = immichInfo) {
-                        navController.navigate(Screens.MainPages.MainGrid.SettingsDialog)
-                    }
+                    AnimatedLoginIcon(
+                        immichInfo = immichInfo,
+                        onClick = showMainDialog
+                    )
                 } else {
                     val context = LocalContext.current
                     IconButton(
