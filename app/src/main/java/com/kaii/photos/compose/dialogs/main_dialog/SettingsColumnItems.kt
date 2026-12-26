@@ -29,7 +29,8 @@ import kotlinx.coroutines.launch
 fun LazyListScope.settingsColumnItems(
     navController: NavController,
     coroutineScope: CoroutineScope,
-    dismiss: suspend () -> Unit
+    dismiss: suspend () -> Unit,
+    onDismissed: () -> Unit
 ) {
     item {
         PreferencesSeparatorText(
@@ -94,6 +95,7 @@ fun LazyListScope.settingsColumnItems(
             onClick = {
                 coroutineScope.launch {
                     dismiss()
+                    onDismissed()
                     context.startActivity(item.intent)
                 }
             }
