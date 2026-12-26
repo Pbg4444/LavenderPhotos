@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,7 +29,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarScrollBehavior
@@ -68,13 +66,14 @@ import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.BottomBarTab
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.helpers.AnimationConstants
+import com.kaii.photos.helpers.TabPagerState
 import com.kaii.photos.helpers.grid_management.SelectionManager
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MainAppBottomBar(
-    pagerState: PagerState,
+    tabPagerState: TabPagerState,
     tabs: List<BottomBarTab>,
     selectionManager: SelectionManager,
     scrollBehaviour: FloatingToolbarScrollBehavior,
@@ -83,12 +82,12 @@ fun MainAppBottomBar(
     runAction: (action: FileOperationAction) -> Unit
 ) {
     val state = rememberLazyListState(
-        initialFirstVisibleItemIndex = pagerState.currentPage
+        initialFirstVisibleItemIndex = tabPagerState.currentTab
     )
 
     val currentTab by retain {
         derivedStateOf {
-            tabs[pagerState.currentPage]
+            tabs[tabPagerState.currentTab]
         }
     }
 
@@ -171,7 +170,6 @@ fun MainAppBottomBar(
                             }
                         }
                     } else {
-                        val windowWidth = LocalWindowInfo.current.containerSize.width.toFloat()
                         val coroutineScope = rememberCoroutineScope()
 
                         LazyRow(
@@ -186,10 +184,7 @@ fun MainAppBottomBar(
                                     checked = currentTab == tab,
                                     onCheckedChange = {
                                         if (currentTab != tab) coroutineScope.launch {
-                                            pagerState.animateScrollBy(
-                                                value = windowWidth * -(pagerState.currentPage - tabs.indexOf(tab)) - pagerState.currentPageOffsetFraction * windowWidth,
-                                                animationSpec = AnimationConstants.defaultSpring()
-                                            )
+                                            tabPagerState.animateToTab(tabs.indexOf(tab))
                                         }
                                     },
                                     shapes = ToggleButtonShapes(
