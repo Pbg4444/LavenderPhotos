@@ -5,7 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -39,6 +39,7 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.bumptech.glide.signature.ObjectKey
 import com.kaii.photos.R
+import com.kaii.photos.compose.grids.media.ScrolledToTopEffect
 import com.kaii.photos.compose.widgets.albums.AlbumFolder
 import com.kaii.photos.compose.widgets.albums.AlbumGridItem
 import com.kaii.photos.compose.widgets.albums.SortModeHeader
@@ -107,6 +108,8 @@ fun SortableGrid(
     removeAlbumIcon: Int = R.drawable.delete,
     prefix: (LazyGridScope.() -> Unit)? = null,
     suffix: (LazyGridScope.() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(),
+    onScrolledToTop: () -> Unit = {},
     setAlbumSortMode: (sortMode: AlbumSortMode) -> Unit,
     setAlbumOrder: (order: List<String>) -> Unit,
     addAlbumToGroup: (albumId: String, groupId: String) -> Unit,
@@ -119,27 +122,24 @@ fun SortableGrid(
         albums = albumList()
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.Top,
-        horizontalAlignment = Alignment.CenterHorizontally
+        contentAlignment = Alignment.TopCenter
     ) {
         val pullToRefreshState = rememberPullToRefreshState()
         var lockHeader by remember { mutableStateOf(false) }
 
-        if (!isAlbumGroup) {
-            val density = LocalDensity.current
-            val headerHeight by remember {
-                derivedStateOf {
-                    with(density) {
-                        pullToRefreshState.distanceFraction * 56.dp.toPx()
-                    }
-                }
+        val headerHeight by remember {
+            derivedStateOf {
+                if (isAlbumGroup) 0.dp
+                else 56.dp * pullToRefreshState.distanceFraction.coerceAtLeast(0f)
             }
+        }
 
+        if (!isAlbumGroup) {
             SortModeHeader(
                 sortMode = sortMode,
                 showHiddenSecureEntry = {
@@ -149,7 +149,8 @@ fun SortableGrid(
                     pullToRefreshState.distanceFraction.coerceAtMost(1f)
                 },
                 modifier = Modifier
-                    .height(with(density) { headerHeight.toDp() })
+                    .padding(top = contentPadding.calculateTopPadding())
+                    .height(headerHeight)
                     .zIndex(1f),
                 setAlbumSortMode = setAlbumSortMode,
                 authenticateSecureFolder = authenticateSecureFolder
@@ -157,6 +158,8 @@ fun SortableGrid(
         }
 
         val lazyGridState = rememberLazyGridState()
+        ScrolledToTopEffect(gridState = lazyGridState, onScrolledToTop = onScrolledToTop)
+
         LaunchedEffect(lazyGridState.isScrollInProgress) {
             if (lazyGridState.isScrollInProgress && lazyGridState.canScrollBackward) {
                 lockHeader = false
@@ -193,8 +196,10 @@ fun SortableGrid(
                     columnSize * 2
                 }
             ),
+            contentPadding = contentPadding,
             modifier = Modifier
                 .fillMaxSize()
+                .padding(top = headerHeight)
                 .semantics {
                     testTagsAsResourceId = true
                 }

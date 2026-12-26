@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -36,8 +37,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.compose.ViewProperties
+import com.kaii.photos.compose.app_bars.HidingTopBar
 import com.kaii.photos.compose.app_bars.favourites_grid.FavouritesViewBottomAppBar
 import com.kaii.photos.compose.app_bars.favourites_grid.FavouritesViewTopAppBar
+import com.kaii.photos.compose.app_bars.rememberHidingTopBarState
 import com.kaii.photos.compose.grids.media.PhotoGrid
 import com.kaii.photos.compose.side_effects.FileOperationProgressEffect
 import com.kaii.photos.compose.side_effects.SharePhotoEffect
@@ -100,21 +103,27 @@ fun FavouritesGridView(
         runAction = viewModel::runAction
     )
 
+    val isSelectingItems by viewModel.selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
+    val topBarState = rememberHidingTopBarState(locked = isSelectingItems)
+
     Scaffold(
         modifier = Modifier
             .fillMaxSize(1f)
+            .nestedScroll(topBarState.nestedScrollConnection)
             .windowInsetsPadding(
                 WindowInsets.navigationBars
             ),
         topBar = {
-            FavouritesViewTopAppBar(
-                selectionManager = viewModel.selectionManager,
-                showTagDialog = { showTagDialog },
-                setShowTagDialog = { showTagDialog = it },
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
+            HidingTopBar(state = topBarState) {
+                FavouritesViewTopAppBar(
+                    selectionManager = viewModel.selectionManager,
+                    showTagDialog = { showTagDialog },
+                    setShowTagDialog = { showTagDialog = it },
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         },
         bottomBar = {
             val isSelecting by viewModel.selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
@@ -185,7 +194,7 @@ fun FavouritesGridView(
             modifier = Modifier
                 .padding(
                     start = safeDrawingPadding.first,
-                    top = padding.calculateTopPadding(),
+                    top = topBarState.containerTopPadding(padding),
                     end = safeDrawingPadding.second,
                     bottom = 0.dp
                 )
@@ -213,7 +222,9 @@ fun FavouritesGridView(
                 cacheThumbnails = { cacheThumbnails },
                 thumbnailSize = { thumbnailSize },
                 useRoundedCorners = { useRoundedCorners },
-                vibrateOnClick = { vibrateOnClick }
+                vibrateOnClick = { vibrateOnClick },
+                contentPadding = topBarState.gridPadding(padding),
+                onScrolledToTop = topBarState::show
             )
         }
     }

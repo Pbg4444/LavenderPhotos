@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -32,6 +33,8 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.compose.ViewProperties
+import com.kaii.photos.compose.app_bars.HidingTopBar
+import com.kaii.photos.compose.app_bars.rememberHidingTopBarState
 import com.kaii.photos.compose.app_bars.trash_grid.TrashedPhotoGridViewBottomBar
 import com.kaii.photos.compose.app_bars.trash_grid.TrashedPhotoGridViewTopBar
 import com.kaii.photos.compose.grids.media.PhotoGrid
@@ -96,19 +99,24 @@ fun TrashedPhotoGridView(
         }
     }
 
+    val topBarState = rememberHidingTopBarState(locked = isSelecting)
+
     Scaffold(
         modifier = Modifier
-            .fillMaxSize(1f),
+            .fillMaxSize(1f)
+            .nestedScroll(topBarState.nestedScrollConnection),
         topBar = {
             val navController = LocalNavController.current
 
-            TrashedPhotoGridViewTopBar(
-                selectionManager = viewModel.selectionManager,
-                deleteAll = viewModel::deleteAll,
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
+            HidingTopBar(state = topBarState) {
+                TrashedPhotoGridViewTopBar(
+                    selectionManager = viewModel.selectionManager,
+                    deleteAll = viewModel::deleteAll,
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         },
         bottomBar = {
             AnimatedVisibility(
@@ -158,7 +166,7 @@ fun TrashedPhotoGridView(
             modifier = Modifier
                 .padding(
                     start = safeDrawingPadding.first,
-                    top = padding.calculateTopPadding(),
+                    top = topBarState.containerTopPadding(padding),
                     end = safeDrawingPadding.second,
                     bottom = 0.dp
                 )
@@ -189,7 +197,9 @@ fun TrashedPhotoGridView(
                 cacheThumbnails = { cacheThumbnails },
                 thumbnailSize = { thumbnailSize },
                 useRoundedCorners = { useRoundedCorners },
-                vibrateOnClick = { vibrateOnClick }
+                vibrateOnClick = { vibrateOnClick },
+                contentPadding = topBarState.gridPadding(padding),
+                onScrolledToTop = topBarState::show
             )
         }
     }

@@ -559,6 +559,8 @@ As a precaution, a copy of your secured photos is now present in an export folde
     <string name="look_and_feel_views_blur_desc">Fill the background with a blurred version of the current image</string>
     <string name="look_and_feel_vibrate_on_media_click">Vibrate on Click</string>
     <string name="look_and_feel_vibrate_on_media_click_desc">Whether tapping on a media item issues a short vibration.</string>
+    <string name="look_and_feel_hide_top_bar">Hide Header on Scroll</string>
+    <string name="look_and_feel_hide_top_bar_desc">Hides the top bar when scrolling through grids, and shows content behind a transparent status bar</string>
     <string name="look_and_feel_language">Language</string>
     <string name="look_and_feel_language_selected">This language is selected</string>
     <string name="look_and_feel_app_language">App Language</string>

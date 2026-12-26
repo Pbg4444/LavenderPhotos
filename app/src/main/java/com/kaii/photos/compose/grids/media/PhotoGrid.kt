@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +74,9 @@ fun PhotoGrid(
     isMediaPicker: Boolean,
     isMultiSelectMode: Boolean,
     isMainPage: Boolean,
-    state: LazyGridState = rememberLazyGridState()
+    state: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(),
+    onScrolledToTop: () -> Unit = {}
 ) {
     if (!pagingItems.loadState.source.append.endOfPaginationReached || pagingItems.itemCount != 0) {
         Row(
@@ -97,9 +102,15 @@ fun PhotoGrid(
                 thumbnailSize = thumbnailSize,
                 useRoundedCorners = useRoundedCorners,
                 vibrateOnClick = vibrateOnClick,
+                contentPadding = contentPadding,
+                onScrolledToTop = onScrolledToTop
             )
         }
     } else {
+        LaunchedEffect(Unit) {
+            onScrolledToTop()
+        }
+
         val resources = LocalResources.current
         FolderIsEmpty(
             ViewProperties.getText(id = viewProperties.emptyText, resources = resources),
@@ -124,8 +135,12 @@ private fun DeviceMedia(
     cacheThumbnails: () -> Boolean,
     thumbnailSize: () -> Int,
     useRoundedCorners: () -> Boolean,
-    vibrateOnClick: () -> Boolean
+    vibrateOnClick: () -> Boolean,
+    contentPadding: PaddingValues,
+    onScrolledToTop: () -> Unit
 ) {
+    ScrolledToTopEffect(gridState = gridState, onScrolledToTop = onScrolledToTop)
+
     val isSelecting by selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
 
     BackHandler(
@@ -166,6 +181,7 @@ private fun DeviceMedia(
                 }
             ),
             userScrollEnabled = !isDragSelecting.value,
+            contentPadding = contentPadding,
             modifier = Modifier
                 .semantics {
                     testTagsAsResourceId = true
@@ -320,6 +336,7 @@ private fun DeviceMedia(
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
+                .padding(top = contentPadding.calculateTopPadding())
                 .fillMaxHeight(1f)
                 .wrapContentWidth()
         ) {

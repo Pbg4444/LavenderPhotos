@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -39,8 +40,10 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.compose.ViewProperties
+import com.kaii.photos.compose.app_bars.HidingTopBar
 import com.kaii.photos.compose.app_bars.album_view.SingleAlbumViewBottomBar
 import com.kaii.photos.compose.app_bars.album_view.SingleAlbumViewTopBar
+import com.kaii.photos.compose.app_bars.rememberHidingTopBarState
 import com.kaii.photos.compose.dialogs.album_info.AlbumInfoDialog
 import com.kaii.photos.compose.grids.media.PhotoGrid
 import com.kaii.photos.compose.side_effects.FileOperationProgressEffect
@@ -538,24 +541,30 @@ private fun SingleAlbumViewCommon(
     )
 
     var showTagDialog by remember { mutableStateOf(false) }
+    val isSelectingItems by selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
+    val topBarState = rememberHidingTopBarState(locked = isSelectingItems)
+
     Scaffold(
         modifier = modifier
-            .fillMaxSize(1f),
+            .fillMaxSize(1f)
+            .nestedScroll(topBarState.nestedScrollConnection),
         topBar = {
-            SingleAlbumViewTopBar(
-                albumInfo = album,
-                selectionManager = selectionManager,
-                isMediaPicker = incomingIntent != null,
-                showTagDialog = { showTagDialog },
-                setShowTagDialog = { showTagDialog = it },
-                showDialog = {
-                    coroutineScope.launch {
-                        showInfoDialog = true
-                        delay(50.milliseconds)
-                        sheetState.expand()
+            HidingTopBar(state = topBarState) {
+                SingleAlbumViewTopBar(
+                    albumInfo = album,
+                    selectionManager = selectionManager,
+                    isMediaPicker = incomingIntent != null,
+                    showTagDialog = { showTagDialog },
+                    setShowTagDialog = { showTagDialog = it },
+                    showDialog = {
+                        coroutineScope.launch {
+                            showInfoDialog = true
+                            delay(50.milliseconds)
+                            sheetState.expand()
+                        }
                     }
-                }
-            )
+                )
+            }
         },
         bottomBar = {
             val isSelecting by selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
@@ -610,7 +619,7 @@ private fun SingleAlbumViewCommon(
             modifier = Modifier
                 .padding(
                     start = safeDrawingPadding.first,
-                    top = padding.calculateTopPadding(),
+                    top = topBarState.containerTopPadding(padding),
                     end = safeDrawingPadding.second,
                     bottom = 0.dp
                 )
@@ -631,7 +640,9 @@ private fun SingleAlbumViewCommon(
                 cacheThumbnails = cacheThumbnails,
                 thumbnailSize = thumbnailSize,
                 useRoundedCorners = useRoundedCorners,
-                vibrateOnClick = vibrateOnClick
+                vibrateOnClick = vibrateOnClick,
+                contentPadding = topBarState.gridPadding(padding),
+                onScrolledToTop = topBarState::show
             )
         }
     }

@@ -6,6 +6,14 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toIntRect
 
+/** Items are positioned relative to the end of the top content padding, while pointers are relative to the grid itself. */
+fun LazyGridState.toItemPosition(pointer: Offset): Offset =
+    pointer.copy(y = pointer.y + layoutInfo.viewportStartOffset)
+
+/** Distance of a pointer from the top of the grid, where the top content padding counts as being at the top. */
+fun LazyGridState.distanceFromTop(pointer: Offset): Float =
+    toItemPosition(pointer).y.coerceAtLeast(pointer.y.coerceAtMost(0f))
+
 @Suppress("UNCHECKED_CAST")
 fun <T> LazyGridState.getGridItemAtOffset(
     offset: Offset,
@@ -13,6 +21,7 @@ fun <T> LazyGridState.getGridItemAtOffset(
     numberOfHorizontalItems: Int
 ): Int? {
     var key: T? = null
+    val position = toItemPosition(offset).round()
 
     // scan the entire row for this item
     // if there's only one or two items on a row and user drag selects to the empty space they get selected
@@ -27,7 +36,7 @@ fun <T> LazyGridState.getGridItemAtOffset(
                 )
             }
 
-            stretched.contains(offset.round() - item.offset)
+            stretched.contains(position - item.offset)
         }
 
         if (possibleItem != null) {

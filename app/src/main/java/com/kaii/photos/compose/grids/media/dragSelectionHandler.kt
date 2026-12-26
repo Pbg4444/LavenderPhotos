@@ -178,7 +178,7 @@ fun Modifier.dragSelectionHandler(
 
                 if (initialKey != null && !isDragAndDropping) {
                     val distanceFromBottom = state.layoutInfo.viewportSize.height - change.position.y
-                    val distanceFromTop = change.position.y // for clarity
+                    val distanceFromTop = state.distanceFromTop(change.position)
 
                     scrollSpeed.floatValue = when {
                         distanceFromBottom < scrollThreshold -> scrollThreshold - distanceFromBottom

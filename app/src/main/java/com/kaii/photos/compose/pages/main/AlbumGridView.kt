@@ -1,6 +1,7 @@
 package com.kaii.photos.compose.pages.main
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -29,6 +30,8 @@ fun AlbumsGridView(
     migrateFav: () -> Boolean,
     autoDetect: () -> Boolean,
     isMediaPicker: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(),
+    onScrolledToTop: () -> Unit = {},
     setAlbumSortMode: (sortMode: AlbumSortMode) -> Unit,
     setAlbumOrder: (order: List<String>) -> Unit,
     addAlbumToGroup: (albumId: String, groupId: String) -> Unit,
@@ -46,6 +49,8 @@ fun AlbumsGridView(
         immichInfo = immichInfo,
         navController = navController,
         autoDetect = autoDetect,
+        contentPadding = contentPadding,
+        onScrolledToTop = onScrolledToTop,
         prefix = {
             item(
                 span = { GridItemSpan(maxLineSpan) },
