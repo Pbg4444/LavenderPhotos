@@ -1,5 +1,11 @@
 package com.kaii.photos.compose.dialogs.main_dialog
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -9,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -18,7 +25,9 @@ import com.kaii.photos.R
 import com.kaii.photos.compose.dialogs.user_action.BugReportDialog
 import com.kaii.photos.compose.dialogs.user_action.ExplanationDialog
 import com.kaii.photos.compose.widgets.ExpressiveDialogRow
+import com.kaii.photos.compose.widgets.ExpressiveDialogRowWithAction
 import com.kaii.photos.compose.widgets.PreferencesSeparatorText
+import com.kaii.photos.file_management.sync.ProgressManager
 import com.kaii.photos.helpers.RowPosition
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.presentation.main_dialog.AboutLinkItems
@@ -28,6 +37,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 fun LazyListScope.settingsColumnItems(
+    progressManager: ProgressManager,
     navController: NavController,
     coroutineScope: CoroutineScope,
     dismiss: suspend () -> Unit
@@ -45,15 +55,57 @@ fun LazyListScope.settingsColumnItems(
             title = stringResource(id = item.title),
             icon = painterResource(id = item.icon),
             position =
-                when (index) {
-                    0 -> RowPosition.Top
-                    SettingsItems.entries.size - 1 -> RowPosition.Bottom
-                    else -> RowPosition.Middle
-                },
+                if (index == 0) RowPosition.Top
+                else RowPosition.Middle,
             onClick = dropUnlessResumed {
                 navController.navigate(item.screen)
             }
         )
+    }
+
+    item {
+        ExpressiveDialogRowWithAction(
+            title = stringResource(id = R.string.data_and_backup),
+            icon = painterResource(id = R.drawable.data),
+            actionIcon = painterResource(id = R.drawable.cloud_upload),
+            position =
+                if (progressManager.state != ProgressManager.State.Idle) RowPosition.Middle
+                else RowPosition.Bottom,
+            onClick = dropUnlessResumed {
+                navController.navigate(Screens.Settings.Misc.DataAndBackup)
+            },
+            onActionClick = dropUnlessResumed {
+                navController.navigate(Screens.Immich.Dashboard)
+            }
+        )
+    }
+
+    item {
+        AnimatedVisibility(
+            visible = progressManager.state != ProgressManager.State.Idle,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)
+        ) {
+            val errorColor = MaterialTheme.colorScheme.errorContainer
+            val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            val color by animateColorAsState(
+                targetValue =
+                    if (progressManager.state == ProgressManager.State.Error) errorColor
+                    else containerColor
+            )
+
+            ExpressiveDialogRow(
+                title = stringResource(id = R.string.immich_backup_sync_count, progressManager.currentItems, progressManager.totalItems),
+                icon = painterResource(id = R.drawable.cloud_sync),
+                position = RowPosition.Bottom,
+                containerColor = color,
+                onClick = {
+                    progressManager.dismiss()
+                }.takeIf {
+                    progressManager.state == ProgressManager.State.Error
+                }
+            )
+        }
     }
 
     item {

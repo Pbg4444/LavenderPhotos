@@ -1,11 +1,5 @@
 package com.kaii.photos.compose.dialogs.main_dialog
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,13 +32,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavController
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.PhotosApplication
 import com.kaii.photos.R
 import com.kaii.photos.compose.widgets.ExpressiveDialogRow
-import com.kaii.photos.compose.widgets.ExpressiveDialogRowWithAction
 import com.kaii.photos.compose.widgets.MainDialogUserInfo
 import com.kaii.photos.compose.widgets.OverlayBottomSheet
 import com.kaii.photos.compose.widgets.PreferencesSeparatorText
@@ -52,7 +44,6 @@ import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.file_management.sync.ProgressManager
 import com.kaii.photos.helpers.RowPosition
-import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.TextStylingConstants
 import com.kaii.photos.permissions.auth.rememberSecureFolderAuthManager
 import kotlinx.coroutines.CoroutineScope
@@ -167,58 +158,8 @@ fun MainDialog(
                         }
                     }
 
-                    item {
-                        PreferencesSeparatorText(
-                            text = stringResource(id = R.string.data_and_backup)
-                        )
-                    }
-
-                    item {
-                        ExpressiveDialogRowWithAction(
-                            title = stringResource(id = R.string.data_and_backup),
-                            icon = painterResource(id = R.drawable.data),
-                            actionIcon = painterResource(id = R.drawable.cloud_upload),
-                            position =
-                                if (progressManager.state != ProgressManager.State.Idle) RowPosition.Top
-                                else RowPosition.Single,
-                            onClick = dropUnlessResumed {
-                                navController.navigate(Screens.Settings.Misc.DataAndBackup)
-                            },
-                            onActionClick = dropUnlessResumed {
-                                navController.navigate(Screens.Immich.Dashboard)
-                            }
-                        )
-                    }
-
-                    item {
-                        AnimatedVisibility(
-                            visible = progressManager.state != ProgressManager.State.Idle,
-                            enter = fadeIn() + expandVertically(expandFrom = Alignment.Top),
-                            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Top)
-                        ) {
-                            val errorColor = MaterialTheme.colorScheme.errorContainer
-                            val containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                            val color by animateColorAsState(
-                                targetValue =
-                                    if (progressManager.state == ProgressManager.State.Error) errorColor
-                                    else containerColor
-                            )
-
-                            ExpressiveDialogRow(
-                                title = stringResource(id = R.string.immich_backup_sync_count, progressManager.currentItems, progressManager.totalItems),
-                                icon = painterResource(id = R.drawable.cloud_sync),
-                                position = RowPosition.Bottom,
-                                containerColor = color,
-                                onClick = {
-                                    progressManager.dismiss()
-                                }.takeIf {
-                                    progressManager.state == ProgressManager.State.Error
-                                }
-                            )
-                        }
-                    }
-
                     settingsColumnItems(
+                        progressManager = progressManager,
                         navController = navController,
                         coroutineScope = coroutineScope,
                         dismiss = dismiss
