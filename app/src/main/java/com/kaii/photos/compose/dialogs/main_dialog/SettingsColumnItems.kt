@@ -110,7 +110,7 @@ fun LazyListScope.settingsColumnItems(
 
     item {
         PreferencesSeparatorText(
-            stringResource(id = R.string.settings_about_and_updates)
+            stringResource(id = R.string.settings_about)
         )
     }
 
@@ -150,7 +150,7 @@ fun LazyListScope.settingsColumnItems(
         ExpressiveDialogRow(
             title = stringResource(id = R.string.updates),
             icon = painterResource(id = R.drawable.update),
-            position = RowPosition.Bottom,
+            position = RowPosition.Middle,
             onClick = dropUnlessResumed {
                 navController.navigate(Screens.Settings.Misc.UpdatePage)
             }
@@ -158,16 +158,10 @@ fun LazyListScope.settingsColumnItems(
     }
 
     item {
-        PreferencesSeparatorText(
-            stringResource(id = R.string.immich_misc)
-        )
-    }
-
-    item {
         ExpressiveDialogRow(
             title = stringResource(id = R.string.licenses),
             icon = painterResource(id = R.drawable.license),
-            position = RowPosition.Top,
+            position = RowPosition.Middle,
             onClick = dropUnlessResumed {
                 navController.navigate(Screens.Settings.Misc.LicensesPage)
             }
@@ -188,16 +182,10 @@ fun LazyListScope.settingsColumnItems(
         ExpressiveDialogRow(
             title = stringResource(id = R.string.privacy_policy_title),
             icon = painterResource(id = R.drawable.privacy_policy),
-            position = RowPosition.Bottom,
+            position = RowPosition.Middle,
             onClick = {
                 showPrivacyPolicy = true
             }
-        )
-    }
-
-    item {
-        PreferencesSeparatorText(
-            text = stringResource(id = R.string.debugging_development)
         )
     }
 
@@ -212,7 +200,7 @@ fun LazyListScope.settingsColumnItems(
         ExpressiveDialogRow(
             title = stringResource(id = R.string.debugging_report_issue),
             icon = painterResource(id = R.drawable.flag_2),
-            position = RowPosition.Top,
+            position = RowPosition.Middle,
             containerColor = MaterialTheme.colorScheme.error,
             onClick = {
                 showDialog = true
