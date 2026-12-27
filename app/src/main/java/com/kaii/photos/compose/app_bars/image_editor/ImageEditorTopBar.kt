@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ImageEditorTopBar(
     modifications: List<ImageModification>,
+    canSave: Boolean,
     lastSavedModCount: MutableIntState,
     overwrite: () -> Boolean,
     isFromOpenWithView: Boolean,
@@ -140,7 +141,8 @@ fun ImageEditorTopBar(
                             PhotosApplication.appModule.scope.launch(Dispatchers.IO) {
                                 saveImage()
                             }
-                        }
+                        },
+                        enabled = canSave
                     ) {
                         Text(
                             text =

@@ -4,7 +4,6 @@ import android.media.MediaMetadataRetriever
 import android.util.Log
 import android.view.Window
 import android.view.WindowManager
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
@@ -13,17 +12,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -66,12 +62,12 @@ import com.kaii.photos.compose.app_bars.video_editor.VideoEditorBottomBar
 import com.kaii.photos.compose.app_bars.video_editor.VideoEditorTopBar
 import com.kaii.photos.compose.dialogs.user_action.TextEntryDialog
 import com.kaii.photos.compose.editing_view.CropBox
+import com.kaii.photos.compose.editing_view.EditorLoadingCover
 import com.kaii.photos.compose.editing_view.PreviewCanvas
 import com.kaii.photos.compose.editing_view.VideoFilterPage
 import com.kaii.photos.compose.editing_view.makeDrawCanvas
 import com.kaii.photos.compose.side_effects.FileOperationProgressEffect
 import com.kaii.photos.compose.videoplayer.rememberPlayerView
-import com.kaii.photos.compose.widgets.shimmerEffect
 import com.kaii.photos.database.entities.MediaStoreData
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.domain.files.FileOperationAction
@@ -631,7 +627,8 @@ fun VideoEditorImpl(
                             tapPosition = position
                             showTextDialog = true
                         }
-                    ),
+                    )
+                    .fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 val playerView = rememberPlayerView(
@@ -661,51 +658,6 @@ fun VideoEditorImpl(
                     width = width,
                     height = height
                 )
-
-                AnimatedContent(
-                    targetState = exoPlayerLoading || basicVideoData.aspectRatio == -1f,
-                    transitionSpec = {
-                        fadeIn(
-                            animationSpec = tween(
-                                durationMillis = AnimationConstants.DURATION_LONG
-                            )
-                        ).togetherWith(
-                            fadeOut(
-                                animationSpec = tween(
-                                    durationMillis = AnimationConstants.DURATION_LONG
-                                )
-                            )
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxSize(1f)
-                        .align(Alignment.Center)
-                ) { state ->
-                    if (state) {
-                        Box(
-                            modifier = Modifier
-                                .requiredSize(
-                                    width = width,
-                                    height = height
-                                )
-                                .clip(RoundedCornerShape(16.dp))
-                                .align(Alignment.Center)
-                                .shimmerEffect(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    highlightColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                )
-                        )
-                    } else {
-                        // just fill the size so it doesn't scale down
-                        Box(
-                            modifier = Modifier
-                                .requiredSize(
-                                    width = width,
-                                    height = height
-                                )
-                        )
-                    }
-                }
             }
 
             AnimatedVisibility(
@@ -778,6 +730,8 @@ fun VideoEditorImpl(
                     )
                 }
             )
+
+            EditorLoadingCover(isLoading = exoPlayerLoading || basicVideoData.aspectRatio == -1f)
 
             VideoEditorBottomTools(
                 pagerState = pagerState,

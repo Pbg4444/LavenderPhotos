@@ -2,7 +2,6 @@ package com.kaii.photos.compose.editing_view.image_editor
 
 import android.app.Activity
 import android.graphics.Bitmap
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
@@ -13,22 +12,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -45,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -67,12 +60,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import com.bumptech.glide.Glide
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
 import com.bumptech.glide.load.engine.DiskCacheStrategy
@@ -85,11 +76,11 @@ import com.kaii.photos.compose.app_bars.image_editor.ImageEditorBottomBar
 import com.kaii.photos.compose.app_bars.image_editor.ImageEditorTopBar
 import com.kaii.photos.compose.dialogs.user_action.TextEntryDialog
 import com.kaii.photos.compose.editing_view.CropBox
+import com.kaii.photos.compose.editing_view.EditorLoadingCover
 import com.kaii.photos.compose.editing_view.ImageFilterPage
 import com.kaii.photos.compose.editing_view.PreviewCanvas
 import com.kaii.photos.compose.editing_view.makeDrawCanvas
 import com.kaii.photos.compose.side_effects.FileOperationProgressEffect
-import com.kaii.photos.compose.widgets.shimmerEffect
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.domain.files.FileOperationItemMetadata
@@ -152,56 +143,25 @@ fun ImageEditor(
 
     var originalImage by remember { mutableStateOf(ImageBitmap(512, 512)) }
     var moddedImage by remember { mutableStateOf(originalImage) }
+    var isLoading by remember { mutableStateOf(true) }
 
     val windowInfo = LocalWindowInfo.current
     val context = LocalContext.current
-    LaunchedEffect(file.uri, info()) {
+    LaunchedEffect(file.uri, if (file.uri.startsWith("/api")) info() else null) {
         if (file.uri.startsWith("/api") && info().auth.isValid().not()) return@LaunchedEffect
 
         withContext(Dispatchers.IO) {
-            val drawable =
-                Glide.with(context)
-                    .load(
-                        if (file.uri.startsWith("/api")) {
-                            ImmichInfo(
-                                thumbnail = file.uri,
-                                original = file.uri,
-                                hash = "",
-                                auth = info().auth,
-                                endpoint = info().endpoint,
-                                useThumbnail = false
-                            )
-                        } else file.uri
-                    )
-                    .override(Target.SIZE_ORIGINAL)
-                    .diskCacheStrategy(DiskCacheStrategy.NONE)
-                    .skipMemoryCache(true)
-                    .submit()
+            val (preview, resolution) = loadEditorPreview(
+                context = context,
+                uri = file.uri,
+                info = info(),
+                maxSize = windowInfo.containerSize
+            )
 
-                    .get()
-
-            val res = IntSize(drawable.intrinsicWidth, drawable.intrinsicHeight)
-            imageEditingState.initialResolution = res
-
-            var inSampleSize = 1
-
-            val reqWidth = windowInfo.containerSize.width
-            val reqHeight = windowInfo.containerSize.height
-
-            if (res.height > reqHeight || res.width > reqWidth) {
-                // Calculate the largest inSampleSize value that is a power of 2 and keeps both
-                // height and width larger than the requested height and width.
-                while (res.height / inSampleSize >= reqHeight || res.width / inSampleSize >= reqWidth) {
-                    inSampleSize *= 2
-                }
-            }
-
-            originalImage = drawable.toBitmap(
-                width = (res.width.toFloat() / inSampleSize).toInt(),
-                height = (res.height.toFloat() / inSampleSize).toInt()
-            ).asImageBitmap()
-
+            imageEditingState.initialResolution = resolution
+            originalImage = preview.asImageBitmap()
             moddedImage = originalImage
+            isLoading = false
         }
     }
 
@@ -348,6 +308,7 @@ fun ImageEditor(
 
             ImageEditorTopBar(
                 modifications = imageEditingState.modificationList,
+                canSave = !isLoading,
                 lastSavedModCount = lastSavedModCount,
                 overwrite = { overwrite },
                 isFromOpenWithView = isFromOpenWithView,
@@ -604,56 +565,10 @@ fun ImageEditor(
                         width = width,
                         height = height
                     )
-
-                    AnimatedContent(
-                        targetState = originalImage.asAndroidBitmap().allocationByteCount == 0,
-                        transitionSpec = {
-                            fadeIn(
-                                animationSpec = tween(
-                                    durationMillis = AnimationConstants.DURATION_LONG
-                                )
-                            ).togetherWith(
-                                fadeOut(
-                                    animationSpec = tween(
-                                        durationMillis = AnimationConstants.DURATION_LONG
-                                    )
-                                )
-                            )
-                        },
-                        modifier = Modifier
-                            .width(width)
-                            .height(height)
-                            .align(Alignment.Center)
-                    ) { state ->
-                        if (state) {
-                            Box(
-                                modifier = Modifier
-                                    .requiredSize(
-                                        width = width,
-                                        height = height
-                                    )
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .align(Alignment.Center)
-                                    .shimmerEffect(
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                        highlightColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                                    )
-                            )
-                        } else {
-                            // just fill the size so it doesn't scale down
-                            Box(
-                                modifier = Modifier
-                                    .requiredSize(
-                                        width = width,
-                                        height = height
-                                    )
-                            )
-                        }
-                    }
                 }
 
                 val localDensity = LocalDensity.current
-                CropBox(
+                if (!isLoading) CropBox(
                     containerWidth = with(localDensity) { width.toPx() },
                     containerHeight = with(localDensity) { height.toPx() },
                     mediaAspectRatio = moddedImage.width.toFloat() / moddedImage.height,
@@ -722,6 +637,8 @@ fun ImageEditor(
                     )
                 }
             }
+
+            EditorLoadingCover(isLoading = isLoading)
 
             AnimatedVisibility(
                 visible = pagerState.currentPage == ImageEditorTabs.entries.indexOf(ImageEditorTabs.Adjust)
