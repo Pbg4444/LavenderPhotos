@@ -8,6 +8,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.ReportDrawn
 import androidx.activity.compose.setContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,6 +58,7 @@ import com.kaii.photos.compose.app_bars.lavenderEdgeToEdge
 import com.kaii.photos.compose.app_bars.setBarVisibility
 import com.kaii.photos.compose.dialogs.main_dialog.MainDialog
 import com.kaii.photos.compose.editing_view.image_editor.ImageEditor
+import com.kaii.photos.compose.editing_view.isEditor
 import com.kaii.photos.compose.editing_view.video_editor.VideoEditor
 import com.kaii.photos.compose.grids.FavouritesGridView
 import com.kaii.photos.compose.grids.SecureFolderView
@@ -207,13 +210,15 @@ class MainActivity : ComponentActivity() {
                     slideInHorizontally { width -> width } + fadeIn()
                 },
                 exitTransition = {
-                    slideOutHorizontally { width -> -width } + fadeOut()
+                    if (targetState.isEditor()) ExitTransition.KeepUntilTransitionsFinished
+                    else slideOutHorizontally { width -> -width } + fadeOut()
                 },
                 popExitTransition = {
                     slideOutHorizontally { width -> width } + fadeOut()
                 },
                 popEnterTransition = {
-                    slideInHorizontally { width -> -width } + fadeIn()
+                    if (initialState.isEditor()) EnterTransition.None
+                    else slideInHorizontally { width -> -width } + fadeIn()
                 }
             ) {
                 composable<Screens.Startup.PermissionsPage> {
@@ -730,11 +735,7 @@ class MainActivity : ComponentActivity() {
                     enterTransition = {
                         slideInVertically(
                             AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                        ) { height -> height } + fadeIn(
-                            animationSpec = tween(
-                                durationMillis = AnimationConstants.DURATION_LONG
-                            )
-                        )
+                        ) { height -> height }
                     },
                     exitTransition = {
                         slideOutVertically(
@@ -757,11 +758,7 @@ class MainActivity : ComponentActivity() {
                     popExitTransition = {
                         slideOutVertically(
                             AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                        ) { height -> height } + fadeOut(
-                            animationSpec = tween(
-                                durationMillis = AnimationConstants.DURATION_LONG
-                            )
-                        )
+                        ) { height -> height }
                     }
                 ) {
                     setupNextScreen(window = window)
@@ -797,11 +794,7 @@ class MainActivity : ComponentActivity() {
                     enterTransition = {
                         slideInVertically(
                             animationSpec = AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                        ) { height -> height } + fadeIn(
-                            animationSpec = tween(
-                                durationMillis = AnimationConstants.DURATION_LONG
-                            )
-                        )
+                        ) { height -> height }
                     },
                     exitTransition = {
                         slideOutVertically(
@@ -824,11 +817,7 @@ class MainActivity : ComponentActivity() {
                     popExitTransition = {
                         slideOutVertically(
                             AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                        ) { height -> height } + fadeOut(
-                            animationSpec = tween(
-                                durationMillis = AnimationConstants.DURATION_LONG
-                            )
-                        )
+                        ) { height -> height }
                     }
                 ) {
                     setupNextScreen(window)

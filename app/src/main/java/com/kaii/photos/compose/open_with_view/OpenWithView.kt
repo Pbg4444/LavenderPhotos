@@ -8,6 +8,8 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +44,7 @@ import com.kaii.photos.PhotosApplication
 import com.kaii.photos.R
 import com.kaii.photos.compose.app_bars.lavenderEdgeToEdge
 import com.kaii.photos.compose.editing_view.image_editor.ImageEditor
+import com.kaii.photos.compose.editing_view.isEditor
 import com.kaii.photos.compose.editing_view.video_editor.VideoEditor
 import com.kaii.photos.compose.single_photo.SinglePhotoView
 import com.kaii.photos.database.entities.MediaStoreData
@@ -117,7 +120,8 @@ class OpenWithView : ComponentActivity() {
                                 ) { width -> width } + fadeIn()
                             },
                             exitTransition = {
-                                slideOutHorizontally(
+                                if (targetState.isEditor()) ExitTransition.KeepUntilTransitionsFinished
+                                else slideOutHorizontally(
                                     animationSpec = tween(
                                         durationMillis = 350
                                     )
@@ -131,7 +135,8 @@ class OpenWithView : ComponentActivity() {
                                 ) { width -> width } + fadeOut()
                             },
                             popEnterTransition = {
-                                slideInHorizontally(
+                                if (initialState.isEditor()) EnterTransition.None
+                                else slideInHorizontally(
                                     animationSpec = tween(
                                         durationMillis = 350
                                     )
@@ -153,11 +158,7 @@ class OpenWithView : ComponentActivity() {
                                 enterTransition = {
                                     slideInVertically(
                                         AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                                    ) { height -> height } + fadeIn(
-                                        animationSpec = tween(
-                                            durationMillis = AnimationConstants.DURATION_LONG
-                                        )
-                                    )
+                                    ) { height -> height }
                                 },
                                 exitTransition = {
                                     slideOutVertically(
@@ -180,11 +181,7 @@ class OpenWithView : ComponentActivity() {
                                 popExitTransition = {
                                     slideOutVertically(
                                         AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                                    ) { height -> height } + fadeOut(
-                                        animationSpec = tween(
-                                            durationMillis = AnimationConstants.DURATION_LONG
-                                        )
-                                    )
+                                    ) { height -> height }
                                 }
                             ) {
                                 val screen: Screens.ImageEditor = it.toRoute()
@@ -216,11 +213,7 @@ class OpenWithView : ComponentActivity() {
                                 enterTransition = {
                                     slideInVertically(
                                         animationSpec = AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                                    ) { height -> height } + fadeIn(
-                                        animationSpec = tween(
-                                            durationMillis = AnimationConstants.DURATION_LONG
-                                        )
-                                    )
+                                    ) { height -> height }
                                 },
                                 exitTransition = {
                                     slideOutVertically(
@@ -243,11 +236,7 @@ class OpenWithView : ComponentActivity() {
                                 popExitTransition = {
                                     slideOutVertically(
                                         AnimationConstants.expressiveTween(AnimationConstants.DURATION)
-                                    ) { height -> height } + fadeOut(
-                                        animationSpec = tween(
-                                            durationMillis = AnimationConstants.DURATION_LONG
-                                        )
-                                    )
+                                    ) { height -> height }
                                 }
                             ) {
                                 val screen = it.toRoute<Screens.VideoEditor>()
