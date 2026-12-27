@@ -21,7 +21,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaii.photos.PhotosApplication
@@ -31,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** Moves a top bar off-screen, status bar area included, along with the content scrolling beneath it.
+ * It stays wherever the scrolling stops, even half hidden.
  *
  * The space the bar reserves never changes, so grids should fill the whole screen and use [gridPadding]
  * as their content padding, instead of being placed below the bar. */
@@ -60,15 +60,6 @@ class HidingTopBarState(
             }
 
             return Offset.Zero
-        }
-
-        override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-            // don't leave the bar half visible
-            if (enabled && !locked && offset != 0f && offset != -height) {
-                animateTo(if (offset < -height / 2) -height else 0f)
-            }
-
-            return Velocity.Zero
         }
     }
 
