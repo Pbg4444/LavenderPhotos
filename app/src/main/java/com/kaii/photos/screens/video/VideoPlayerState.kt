@@ -66,6 +66,7 @@ class VideoPlayerState(
     private var currentItemUri = ""
     private var autoPlay = false
     private var loopMode = 0
+    private var alwaysLoop = false
     private var muteOnStart = true
     private var isReleased = false
     private var isScrubbing = false
@@ -160,9 +161,10 @@ class VideoPlayerState(
 
     private fun setRepeatMode(duration: Float) {
         isRepeatModeOn =
-            when (loopMode) {
-                0 -> false
-                1 -> duration <= 30f
+            when {
+                alwaysLoop -> true
+                loopMode == 0 -> false
+                loopMode == 1 -> duration <= 30f
                 else -> true
             }
 
@@ -215,7 +217,7 @@ class VideoPlayerState(
 
         audioTracks.clear()
         videoTitle = item.displayName
-        loopMode = if (loop) 2 else 0
+        alwaysLoop = loop
         this@VideoPlayerState.shouldPlay = shouldPlay
 
         withContext(Dispatchers.Main) {
