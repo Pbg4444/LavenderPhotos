@@ -205,7 +205,7 @@ fun MainPages(
                 selectionManager = viewModel.selectionManager,
                 immichInfo = { immichInfo },
                 showAddAlbumButton = {
-                    tabList.isNotEmpty() && tabList[tabPagerState.settledTab] == DefaultTabs.TabTypes.albums
+                    tabList.isNotEmpty() && tabList[tabPagerState.targetTab] == DefaultTabs.TabTypes.albums
                 },
                 showTagDialog = { showTagDialog },
                 isFromMediaPicker = incomingIntent != null,
