@@ -67,6 +67,7 @@ class VideoPlayerState(
     private var loopMode = 0
     private var muteOnStart = true
     private var isReleased = false
+    private var isScrubbing = false
 
     /** In Seconds */
     var currentPosition by mutableFloatStateOf(0f)
@@ -180,13 +181,6 @@ class VideoPlayerState(
         isMuted = muteOnStart && !isOpenWithView
     }
 
-    fun toggleRepeatMode() {
-        if (isReleased) return
-
-        isRepeatModeOn = !isRepeatModeOn
-        player.setRepeatMode(isRepeatModeOn)
-    }
-
     fun release(context: Context) {
         isReleased = true
 
@@ -223,6 +217,7 @@ class VideoPlayerState(
         this@VideoPlayerState.shouldPlay = shouldPlay
 
         withContext(Dispatchers.Main) {
+            endOfVideoDebouncer.cancel()
             pause()
         }
 
@@ -301,7 +296,7 @@ class VideoPlayerState(
 
     fun delayHide() {
         timeoutDebouncer.run {
-            if (!isPlaying) return@run
+            if (!isPlaying || isScrubbing) return@run
 
             hide()
             onControlsTimeout()
@@ -313,19 +308,32 @@ class VideoPlayerState(
     }
 
     private fun endOfVideo() =
-        currentPosition >= duration &&
-                duration != 0f &&
-                isPlaying &&
-                !isRepeatModeOn
+        duration > 0f &&
+                !isRepeatModeOn &&
+                (player.hasEnded || currentPosition >= duration - VideoPlayerConstants.END_OF_VIDEO_TOLERANCE)
+
+    /** stops at the end, then goes back to the start after a bit unless the user moved somewhere else */
+    private fun onEndOfVideo() {
+        currentPosition = player.currentPosition
+        controlsVisible = true
+        isPlaying = false
+
+        endOfVideoDebouncer.run {
+            if (isReleased || isScrubbing || !endOfVideo()) return@run
+
+            delayHide()
+            seekTo(0)
+        }
+    }
 
     fun play() {
         if (!shouldPlay() || isReleased) return
 
         isPlaying = true
+        endOfVideoDebouncer.cancel()
 
         if (endOfVideo()) {
             playingRunner.cancel()
-            endOfVideoDebouncer.cancel()
             seekTo(0)
         }
 
@@ -340,16 +348,7 @@ class VideoPlayerState(
 
                 delay(250.milliseconds)
 
-
-                if (endOfVideo()) {
-                    controlsVisible = true
-                    isPlaying = false
-
-                    endOfVideoDebouncer.run {
-                        delayHide()
-                        seekTo(0)
-                    }
-                }
+                if (!isScrubbing && endOfVideo()) onEndOfVideo()
             }
         }
     }
@@ -381,7 +380,11 @@ class VideoPlayerState(
 
         val prev = isPlaying
         player.seekForward()
+        currentPosition = player.currentPosition
         isPlaying = prev
+
+        // while playing, the loop in play() notices the end
+        if (!isPlaying && endOfVideo()) onEndOfVideo()
     }
 
     /** @param position in millisecond */
@@ -392,6 +395,26 @@ class VideoPlayerState(
         player.seekTo(position)
         currentPosition = player.currentPosition
         isPlaying = prev
+    }
+
+    /** for dragging the progress bar, needs a [stopScrubbing] once the user lets go
+     * @param position in millisecond */
+    fun scrubTo(position: Long) {
+        isScrubbing = true
+        seekTo(position)
+    }
+
+    fun stopScrubbing() {
+        if (!isScrubbing || isReleased) return
+
+        isScrubbing = false
+        delayHide()
+
+        if (endOfVideo()) {
+            onEndOfVideo()
+        } else if (isPlaying) {
+            player.play() // it pauses itself if the end was touched while dragging
+        }
     }
 
     fun setPlaybackSpeed(speed: Float) {

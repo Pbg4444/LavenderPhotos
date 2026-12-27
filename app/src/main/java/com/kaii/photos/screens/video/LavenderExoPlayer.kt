@@ -163,6 +163,9 @@ class LavenderExoPlayer(
     val duration: Float
         get() = exoPlayer.duration / 1000f
 
+    val hasEnded: Boolean
+        get() = exoPlayer.playbackState == Player.STATE_ENDED
+
     val playbackSpeed: Float
         get() = exoPlayer.playbackParameters.speed
 

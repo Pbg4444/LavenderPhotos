@@ -422,7 +422,6 @@ private fun VideoPlayerUI(
                 VideoPlayerControls(
                     isPlaying = { state.isPlaying },
                     isMuted = { state.isMuted },
-                    isRepeatModeOn = { state.isRepeatModeOn },
                     currentVideoPosition = { state.currentPosition },
                     duration = { state.duration },
                     title = { state.videoTitle },
@@ -438,9 +437,9 @@ private fun VideoPlayerUI(
                     },
                     seekBack = state::seekBack,
                     seekForward = state::seekForward,
-                    seekTo = state::seekTo,
+                    scrubTo = state::scrubTo,
+                    stopScrubbing = state::stopScrubbing,
                     toggleMute = state::toggleMute,
-                    toggleRepeatMode = state::toggleRepeatMode,
                     setPlaybackSpeed = state::setPlaybackSpeed,
                     setAudioTrack = state::setAudioTrack
                 )

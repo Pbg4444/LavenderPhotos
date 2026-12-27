@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,14 +55,13 @@ fun VideoPlayerControllerBottomControls(
     currentVideoPosition: () -> Float,
     duration: () -> Float,
     isMuted: () -> Boolean,
-    isRepeatModeOn: () -> Boolean,
     playbackSpeed: () -> Float,
     audioTracks: () -> List<LavenderExoPlayer.AudioTrack>,
     selectedAudioTrack: () -> LavenderExoPlayer.AudioTrack?,
     onAnyTap: () -> Unit,
-    seekTo: (position: Long) -> Unit,
+    scrubTo: (position: Long) -> Unit,
+    stopScrubbing: () -> Unit,
     toggleMute: () -> Unit,
-    toggleRepeatMode: () -> Unit,
     setPlaybackSpeed: (speed: Float) -> Unit,
     setAudioTrack: (language: String) -> Unit
 ) {
@@ -140,25 +140,6 @@ fun VideoPlayerControllerBottomControls(
                 }
             }
 
-            // repeat mode button
-            FilledTonalIconToggleButton(
-                checked = isRepeatModeOn(),
-                onCheckedChange = {
-                    toggleRepeatMode()
-
-                    onAnyTap()
-                },
-                modifier = Modifier
-                    .size(32.dp)
-            ) {
-                Icon(
-                    painter = painterResource(id = if (isRepeatModeOn()) R.drawable.repeat_one else R.drawable.repeat),
-                    contentDescription = stringResource(id = R.string.video_mute_toggle),
-                    modifier = Modifier
-                        .size(24.dp)
-                )
-            }
-
             // mute button
             FilledTonalIconToggleButton(
                 checked = isMuted(),
@@ -209,15 +190,21 @@ fun VideoPlayerControllerBottomControls(
             }
         }
 
+        // the controls can go away mid drag, when rotating for example
+        DisposableEffect(Unit) {
+            onDispose(stopScrubbing)
+        }
+
         VideoPlayerSeekbar(
             currentPosition = currentVideoPosition,
             duration = duration,
+            onValueChangeFinished = stopScrubbing,
             modifier = Modifier
                 .fillMaxWidth()
         ) { pos ->
             onAnyTap()
 
-            seekTo(
+            scrubTo(
                 (pos * 1000f).coerceAtMost(duration() * 1000f).toLong()
             )
         }

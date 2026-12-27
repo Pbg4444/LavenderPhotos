@@ -41,7 +41,6 @@ import com.kaii.photos.screens.video.LavenderExoPlayer
 fun VideoPlayerControls(
     isPlaying: () -> Boolean,
     isMuted: () -> Boolean,
-    isRepeatModeOn: () -> Boolean,
     currentVideoPosition: () -> Float,
     duration: () -> Float,
     title: () -> String,
@@ -54,9 +53,9 @@ fun VideoPlayerControls(
     togglePlayPause: () -> Unit,
     seekBack: () -> Unit,
     seekForward: () -> Unit,
-    seekTo: (position: Long) -> Unit,
+    scrubTo: (position: Long) -> Unit,
+    stopScrubbing: () -> Unit,
     toggleMute: () -> Unit,
-    toggleRepeatMode: () -> Unit,
     setPlaybackSpeed: (speed: Float) -> Unit,
     setAudioTrack: (language: String) -> Unit
 ) {
@@ -106,14 +105,13 @@ fun VideoPlayerControls(
                 currentVideoPosition = currentVideoPosition,
                 duration = duration,
                 isMuted = isMuted,
-                isRepeatModeOn = isRepeatModeOn,
                 playbackSpeed = playbackSpeed,
                 audioTracks = audioTracks,
                 selectedAudioTrack = selectedAudioTrack,
                 onAnyTap = onAnyTap,
-                seekTo = seekTo,
+                scrubTo = scrubTo,
+                stopScrubbing = stopScrubbing,
                 toggleMute = toggleMute,
-                toggleRepeatMode = toggleRepeatMode,
                 setPlaybackSpeed = setPlaybackSpeed,
                 setAudioTrack = setAudioTrack
             )

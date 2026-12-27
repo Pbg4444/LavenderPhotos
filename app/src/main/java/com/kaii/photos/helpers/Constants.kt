@@ -37,6 +37,9 @@ object VideoPlayerConstants {
     const val CONTROLS_HIDE_TIMEOUT = 4000L
     const val TRIM_THUMBNAIL_COUNT = 8
     const val END_OF_VIDEO_TIMEOUT = 2000L
+
+    /** In Seconds, skipping to the end can land slightly before it */
+    const val END_OF_VIDEO_TOLERANCE = 0.05f
 }
 
 object TextStylingConstants {
