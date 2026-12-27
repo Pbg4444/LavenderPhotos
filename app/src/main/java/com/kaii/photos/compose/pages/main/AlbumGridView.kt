@@ -11,12 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kaii.photos.LocalNavController
 import com.kaii.photos.compose.grids.albums.SortableGrid
-import com.kaii.photos.compose.widgets.albums.CategoryList
 import com.kaii.photos.datastore.AlbumSortMode
 import com.kaii.photos.datastore.BottomBarTab
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.datastore.state.AlbumGridState
-import com.kaii.photos.helpers.Screens
 import com.kaii.photos.permissions.auth.rememberSecureFolderAuthManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,24 +49,6 @@ fun AlbumsGridView(
         autoDetect = autoDetect,
         contentPadding = contentPadding,
         onScrolledToTop = onScrolledToTop,
-        prefix = {
-            item(
-                span = { GridItemSpan(maxLineSpan) },
-                key = "FavAndTrash"
-            ) {
-                CategoryList(
-                    navigateToFavourites = {
-                        navController.navigate(
-                            if (migrateFav() && !isMediaPicker) Screens.Favourites.MigrationPage // TODO: handle media picker case
-                            else Screens.Favourites.GridView
-                        )
-                    },
-                    navigateToTrash = {
-                        navController.navigate(Screens.Trash.GridView)
-                    }
-                )
-            }
-        },
         suffix = {
             // padding for floating bottom nav bar
             item(
