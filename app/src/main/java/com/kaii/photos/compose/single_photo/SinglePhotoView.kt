@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.rememberPagerState
@@ -77,6 +78,7 @@ import com.kaii.photos.domain.files.FileOperationProgress
 import com.kaii.photos.helpers.AnimationConstants
 import com.kaii.photos.helpers.PhotoGridConstants
 import com.kaii.photos.helpers.Screens
+import com.kaii.photos.helpers.SingleViewConstants
 import com.kaii.photos.helpers.TopBarDetailsFormat
 import com.kaii.photos.helpers.exif.MediaData
 import com.kaii.photos.helpers.paging.PhotoLibraryUIModel
@@ -818,6 +820,7 @@ private fun BottomBar(
                 colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
                 modifier = Modifier
                     .windowInsetsPadding(windowInsets)
+                    .padding(bottom = SingleViewConstants.BOTTOM_BAR_PADDING)
             ) {
                 IconButton(
                     onClick = {

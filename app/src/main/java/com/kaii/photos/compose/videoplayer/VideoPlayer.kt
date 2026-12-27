@@ -66,6 +66,7 @@ import com.kaii.photos.compose.modifiers.transformable
 import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.database.entities.MediaStoreData
 import com.kaii.photos.helpers.AnimationConstants
+import com.kaii.photos.helpers.SingleViewConstants
 import com.kaii.photos.helpers.appSecureFolderDir
 import com.kaii.photos.helpers.scrolling.SinglePhotoScrollState
 import com.kaii.photos.mediastore.signature
@@ -438,7 +439,7 @@ private fun VideoPlayerUI(
                     playbackSpeed = { state.playbackSpeed },
                     audioTracks = { state.audioTracks },
                     selectedAudioTrack = { state.selectedAudioTrack },
-                    bottomBarHeight = if (isOpenWithView) 80.dp else 64.dp,
+                    bottomBarHeight = if (isOpenWithView) 80.dp else 64.dp + SingleViewConstants.BOTTOM_BAR_PADDING,
                     modifier = Modifier.fillMaxSize(),
                     onAnyTap = { state.delayHide() },
                     togglePlayPause = {

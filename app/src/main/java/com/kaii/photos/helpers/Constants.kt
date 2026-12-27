@@ -4,6 +4,7 @@ import androidx.compose.animation.core.EaseInOutExpo
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.unit.dp
 
 object PhotoGridConstants {
     const val LOADING_TIME_SHORT = 1000L
@@ -55,4 +56,7 @@ object TextStylingConstants {
 object SingleViewConstants {
     const val MAX_ZOOM = 10f
     const val HALF_ZOOM = 2.5f
+
+    /** same distance to the edge as the tab bar on the main page */
+    val BOTTOM_BAR_PADDING = 12.dp
 }

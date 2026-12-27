@@ -90,6 +90,7 @@ import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.helpers.PhotoGridConstants
 import com.kaii.photos.helpers.Screens
+import com.kaii.photos.helpers.SingleViewConstants
 import com.kaii.photos.helpers.appSecureVideoCacheDir
 import com.kaii.photos.helpers.paging.PhotoLibraryUIModel
 import com.kaii.photos.helpers.parent
@@ -457,6 +458,7 @@ private fun BottomBar(
                 },
                 modifier = Modifier
                     .windowInsetsPadding(windowInsets)
+                    .padding(bottom = SingleViewConstants.BOTTOM_BAR_PADDING)
             ) {
                 Row(
                     modifier = Modifier

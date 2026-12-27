@@ -91,6 +91,7 @@ import com.kaii.photos.domain.files.FileOperationError
 import com.kaii.photos.domain.files.FileOperationProgress
 import com.kaii.photos.helpers.PhotoGridConstants
 import com.kaii.photos.helpers.Screens
+import com.kaii.photos.helpers.SingleViewConstants
 import com.kaii.photos.helpers.TopBarDetailsFormat
 import com.kaii.photos.helpers.exif.MediaData
 import com.kaii.photos.helpers.paging.PhotoLibraryUIModel
@@ -419,6 +420,7 @@ private fun BottomBar(
                 },
                 modifier = Modifier
                     .windowInsetsPadding(windowInsets)
+                    .padding(bottom = SingleViewConstants.BOTTOM_BAR_PADDING)
             ) {
                 Row(
                     modifier = Modifier
