@@ -131,10 +131,10 @@ class SettingsLookAndFeelImpl(
         }
     }
 
-    /** hide the top bar of grids when scrolling down, and draw their content behind the status bar */
+    /** hide the top bar of grids and the tab bar when scrolling down, and draw their content behind the status bar */
     fun getHideTopBarOnScroll(): Flow<Boolean> =
         context.datastore.data.map {
-            it[hideTopBarOnScroll] == true
+            it[hideTopBarOnScroll] ?: true
         }
 
     fun setHideTopBarOnScroll(value: Boolean) = scope.launch {

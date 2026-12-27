@@ -5,6 +5,7 @@ import android.view.Window
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -155,6 +156,21 @@ fun MainPages(
 
     val isSelecting by viewModel.selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
     val topBarState = rememberHidingTopBarState(locked = isSelecting)
+    val tabBarScrollBehaviour = scrollBehaviour.takeIf { topBarState.enabled }
+
+    val showBars: () -> Unit = {
+        topBarState.show()
+        if (floatingBarState.offset != 0f) coroutineScope.launch {
+            animate(initialValue = floatingBarState.offset, targetValue = 0f) { value, _ ->
+                floatingBarState.offset = value
+            }
+        }
+    }
+
+    LaunchedEffect(topBarState.enabled) {
+        if (!topBarState.enabled) floatingBarState.offset = 0f
+    }
+
     var showTagDialog by remember { mutableStateOf(false) }
 
     val tagViewModel = viewModel<TagViewModel>(
@@ -245,7 +261,7 @@ fun MainPages(
                     pagerState = pagerState,
                     selectionManager = viewModel.selectionManager,
                     tabs = tabList,
-                    scrollBehaviour = scrollBehaviour,
+                    scrollBehaviour = tabBarScrollBehaviour,
                     confirmToDelete = { confirmToDelete },
                     doNotTrash = { doNotTrash },
                     runAction = viewModel::runAction
@@ -259,7 +275,7 @@ fun MainPages(
             .nestedScroll(
                 object : NestedScrollConnection {
                     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-                        if (isSelecting) Offset.Zero
+                        if (isSelecting || !topBarState.enabled) Offset.Zero
                         else scrollBehaviour.onPostScroll(
                             consumed,
                             available,
@@ -267,21 +283,21 @@ fun MainPages(
                         )
 
                     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-                        if (isSelecting) Offset.Zero
+                        if (isSelecting || !topBarState.enabled) Offset.Zero
                         else scrollBehaviour.onPreScroll(
                             available,
                             source
                         )
 
                     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-                        if (isSelecting) Velocity.Zero
+                        if (isSelecting || !topBarState.enabled) Velocity.Zero
                         else scrollBehaviour.onPostFling(
                             consumed,
                             available
                         )
 
                     override suspend fun onPreFling(available: Velocity): Velocity =
-                        if (isSelecting) Velocity.Zero
+                        if (isSelecting || !topBarState.enabled) Velocity.Zero
                         else scrollBehaviour.onPreFling(available)
                 }
             )
@@ -349,7 +365,7 @@ fun MainPages(
                 snapshotFlow { pagerState.currentPage }.collectLatest {
                     setupNextScreen(window = window)
                     viewModel.selectionManager.clear()
-                    topBarState.show() // each page has its own scroll position
+                    showBars() // each page has its own scroll position
 
                     if (lastPage != tabList.indexOf(DefaultTabs.TabTypes.search)) {
                         searchViewModel.clear()
@@ -454,7 +470,7 @@ fun MainPages(
                             useRoundedCorners = { useRoundedCorners },
                             vibrateOnClick = { vibrateOnClick },
                             contentPadding = topBarState.gridPadding(padding),
-                            onScrolledToTop = topBarState::show
+                            onScrolledToTop = showBars
                         )
                     }
 
@@ -480,7 +496,7 @@ fun MainPages(
                             useRoundedCorners = { useRoundedCorners },
                             vibrateOnClick = { vibrateOnClick },
                             contentPadding = topBarState.gridPadding(padding),
-                            onScrolledToTop = topBarState::show
+                            onScrolledToTop = showBars
                         )
                     }
 
@@ -509,7 +525,7 @@ fun MainPages(
                             autoDetect = { autoDetect },
                             isMediaPicker = incomingIntent != null,
                             contentPadding = topBarState.gridPadding(padding),
-                            onScrolledToTop = topBarState::show,
+                            onScrolledToTop = showBars,
                             setAlbumSortMode = viewModel::setAlbumSortMode,
                             setAlbumOrder = viewModel::setAlbumOrder,
                             addAlbumToGroup = viewModel::addAlbumToGroup,
@@ -525,7 +541,8 @@ fun MainPages(
                             isMediaPicker = incomingIntent != null,
                             isMultiSelectMode = incomingIntent.isMultiSelect,
                             topBarState = topBarState,
-                            contentPadding = topBarState.gridPadding(padding)
+                            contentPadding = topBarState.gridPadding(padding),
+                            onScrolledToTop = showBars
                         )
                     }
 
@@ -559,7 +576,7 @@ fun MainPages(
                             MainAppBottomBar(
                                 pagerState = pagerState,
                                 tabs = tabList,
-                                scrollBehaviour = scrollBehaviour,
+                                scrollBehaviour = tabBarScrollBehaviour,
                                 selectionManager = viewModel.selectionManager,
                                 confirmToDelete = { confirmToDelete },
                                 doNotTrash = { doNotTrash },
