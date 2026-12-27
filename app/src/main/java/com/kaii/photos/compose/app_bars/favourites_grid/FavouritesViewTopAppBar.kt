@@ -77,7 +77,7 @@ fun FavouritesViewTopAppBar(
         } else {
             IsSelectingTopBar(
                 selectionManager = selectionManager,
-                showTags = true,
+                showTags = false,
                 showTagDialog = showTagDialog,
                 setShowTagDialog = setShowTagDialog
             )

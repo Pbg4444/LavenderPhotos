@@ -34,7 +34,6 @@ import com.kaii.photos.compose.app_bars.DualFunctionTopAppBar
 import com.kaii.photos.compose.dialogs.user_action.AlbumAddChoiceDialog
 import com.kaii.photos.compose.widgets.AnimatedLoginIcon
 import com.kaii.photos.compose.widgets.SelectViewTopBarLeftButtons
-import com.kaii.photos.compose.widgets.SelectViewTopBarRightButtons
 import com.kaii.photos.datastore.AlbumGroup
 import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.ImmichBasicInfo
@@ -162,11 +161,6 @@ fun MainAppTopBar(
         alternateTitle = {
             SelectViewTopBarLeftButtons(selectionManager = selectionManager)
         },
-        alternateActions = {
-            SelectViewTopBarRightButtons(
-                showTagDialog = showTagDialog,
-                setShowTagDialog = setShowTagDialog
-            )
-        }
+        alternateActions = {}
     )
 }

@@ -199,7 +199,7 @@ fun SingleAlbumViewTopBar(
         } else {
             IsSelectingTopBar(
                 selectionManager = selectionManager,
-                showTags = albumInfo() !is AlbumType.SAFFolder,
+                showTags = false,
                 showTagDialog = showTagDialog,
                 setShowTagDialog = setShowTagDialog
             )

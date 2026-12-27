@@ -28,13 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.fastDistinctBy
-import androidx.compose.ui.util.fastMapNotNull
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaii.photos.R
 import com.kaii.photos.compose.dialogs.user_action.ConfirmationDialog
@@ -45,9 +41,6 @@ import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.domain.files.toFileOperationMetadataItems
 import com.kaii.photos.helpers.grid_management.SelectionManager
-import com.kaii.photos.helpers.parent
-import com.kaii.photos.mediastore.getAbsolutePathFromUri
-import com.kaii.photos.permissions.files.rememberDirectoryPermissionManager
 import com.kaii.photos.widgets.popup_chooser_state.rememberMoveCopyAlbumListState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,7 +106,6 @@ fun SelectingBottomBarItems(
     runAction: (action: FileOperationAction) -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     val selectedItemsList by selectionManager.selection.collectAsStateWithLifecycle(initialValue = emptyList())
 
@@ -267,54 +259,6 @@ fun SelectingBottomBarItems(
         Icon(
             painter = painterResource(id = R.drawable.delete),
             contentDescription = "Delete this image"
-        )
-    }
-
-    val dirPermissionManager = rememberDirectoryPermissionManager(
-        onGranted = {
-            val files = selectedItemsList.toFileOperationMetadataItems()
-            runAction(
-                FileOperationAction.PrepareFilesForWrite(
-                    files = files,
-                    followUpAction = FileOperationAction.Secure(files = files)
-                )
-            )
-
-            selectionManager.clear()
-        }
-    )
-
-    var showMoveToSecureFolderDialog by remember { mutableStateOf(false) }
-    if (showMoveToSecureFolderDialog) {
-        ConfirmationDialog(
-            title = stringResource(id = R.string.media_secure_confirm),
-            confirmButtonLabel = stringResource(id = R.string.media_secure),
-            action = {
-                if (selectedItemsList.isNotEmpty()) {
-                    dirPermissionManager.start(
-                        directories = selectedItemsList.fastMapNotNull {
-                            context.contentResolver.getAbsolutePathFromUri(it.uri.toUri())?.parent()
-                        }.fastDistinctBy {
-                            it
-                        }.toSet()
-                    )
-                }
-            },
-            onDismiss = {
-                showMoveToSecureFolderDialog = false
-            }
-        )
-    }
-
-    IconButton(
-        onClick = {
-            showMoveToSecureFolderDialog = true
-        },
-        enabled = selectedItemsList.isNotEmpty() && albumInfo !is AlbumType.Cloud && albumInfo !is AlbumType.SAFFolder
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.secure_folder),
-            contentDescription = "Secure this media"
         )
     }
 }
