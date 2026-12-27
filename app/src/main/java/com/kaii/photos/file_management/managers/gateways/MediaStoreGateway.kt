@@ -15,6 +15,9 @@ import io.github.kaii_lb.lavender.immichintegration.WriteChannel
 import java.io.OutputStream
 
 interface MediaStoreGateway {
+    /** whether files can be trashed and deleted without android asking the user first */
+    fun canManageMedia(): Boolean
+
     fun insertMedia(
         media: MediaStoreData,
         destination: String

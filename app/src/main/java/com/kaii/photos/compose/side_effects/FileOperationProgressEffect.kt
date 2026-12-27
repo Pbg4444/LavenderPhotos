@@ -4,17 +4,20 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalResources
+import com.kaii.photos.PhotosApplication
 import com.kaii.photos.R
 import com.kaii.photos.domain.Result
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.domain.files.FileOperationProgress
 import com.kaii.photos.domain.files.FileOperationUIEvent
+import com.kaii.photos.helpers.LeavingMedia
 import com.kaii.photos.permissions.files.DynamicActivityResultLauncher
 import com.kaii.photos.presentation.effects.rememberFileOperationProgressState
 import io.github.kaii_lb.lavender.snackbars.LavenderSnackbarController
 import io.github.kaii_lb.lavender.snackbars.LavenderSnackbarEvent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 @Composable
 fun FileOperationProgressEffect(
@@ -79,6 +82,7 @@ fun FileOperationProgressEffect(
                         when (event) {
                             is FileOperationUIEvent.LaunchDynamicResultIntent.IntentOnly -> {
                                 state.markSucceeded()
+                                shrinkOutDeleted(event.action)
                             }
 
                             is FileOperationUIEvent.LaunchDynamicResultIntent.IntentWithFollowUpAction -> {
@@ -89,5 +93,26 @@ fun FileOperationProgressEffect(
                 }
             }
         }
+    }
+}
+
+/** android already deleted the files after asking the user */
+private fun shrinkOutDeleted(action: FileOperationAction) {
+    val (files, fromLibrary) = when (action) {
+        is FileOperationAction.Trash -> action.files to action.isTrashed
+        is FileOperationAction.Delete -> action.files to true
+        else -> return
+    }
+
+    val appModule = PhotosApplication.appModule
+
+    appModule.scope.launch {
+        LeavingMedia.shrinkOut(
+            files = files,
+            scope = appModule.scope,
+            shrinkFirst = false,
+            dropFromLists = { if (fromLibrary) appModule.db.mediaDao().deleteFiles(files) },
+            operation = { Result.Success(Unit) }
+        )
     }
 }

@@ -49,6 +49,9 @@ class AndroidMediaStoreGatewayImpl @Inject constructor(
 ) : AndroidMediaStoreGateway {
     private val contentResolver = context.contentResolver
 
+    override fun canManageMedia(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
+
     override fun insertMedia(
         media: MediaStoreData,
         destination: String

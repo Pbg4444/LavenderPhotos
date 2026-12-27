@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -51,6 +52,7 @@ import com.kaii.photos.compose.widgets.FloatingScrollbar
 import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.database.entities.MediaStoreData
 import com.kaii.photos.datastore.AlbumType
+import com.kaii.photos.helpers.animateLeavingScale
 import com.kaii.photos.helpers.grid_management.SelectionManager
 import com.kaii.photos.helpers.paging.PhotoLibraryUIModel
 import com.kaii.photos.helpers.rememberVibratorManager
@@ -222,11 +224,17 @@ private fun DeviceMedia(
                 }
             ) { i ->
                 val item = pagingItems[i]
+                val leavingScale by animateLeavingScale((item as? PhotoLibraryUIModel.MediaImpl)?.item)
 
                 Box(
                     modifier = Modifier
                         .wrapContentSize()
                         .animateItem()
+                        .graphicsLayer {
+                            scaleX = leavingScale
+                            scaleY = leavingScale
+                            alpha = leavingScale
+                        }
                 ) {
                     when (item) {
                         null -> {

@@ -17,6 +17,7 @@ import com.kaii.photos.file_management.managers.traits.Restore
 import com.kaii.photos.file_management.managers.traits.Share
 import com.kaii.photos.file_management.secure.LocalSecureManager
 import com.kaii.photos.helpers.EncryptionManager
+import com.kaii.photos.helpers.LeavingMedia
 import com.kaii.photos.helpers.exif.MediaData
 import com.kaii.photos.helpers.exif.getExifDataForMedia
 import com.kaii.photos.helpers.grid_management.toSecureMedia
@@ -187,6 +188,10 @@ class SecureFileManager @Inject constructor(
                 )
             )
 
+            // the list watches the folder and drops them as soon as they are deleted
+            LeavingMedia.add(files)
+            delay(LeavingMedia.SHRINK_DURATION.milliseconds)
+
             media.forEach { item ->
                 val file = File(item.item.absolutePath)
                 val thumbnail = file.secureThumbnailImage(context)
@@ -209,7 +214,12 @@ class SecureFileManager @Inject constructor(
                     result = Result.Success(Unit)
                 )
             )
+
+            delay(LeavingMedia.FORGET_AFTER)
+            LeavingMedia.remove(files)
         } catch (e: Throwable) {
+            LeavingMedia.remove(files)
+
             Log.e(TAG, e.toString())
             e.printStackTrace()
 

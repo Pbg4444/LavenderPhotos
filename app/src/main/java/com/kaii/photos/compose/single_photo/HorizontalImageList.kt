@@ -1,6 +1,8 @@
 package com.kaii.photos.compose.single_photo
 
 import android.view.Window
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -12,6 +14,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.produceState
@@ -43,7 +46,10 @@ import com.kaii.photos.compose.videoplayer.VideoPlayer
 import com.kaii.photos.compose.videoplayer.rememberPlayerView
 import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.database.entities.MediaStoreData
+import com.kaii.photos.helpers.AnimationConstants
+import com.kaii.photos.helpers.LeavingMedia
 import com.kaii.photos.helpers.SingleViewConstants
+import com.kaii.photos.helpers.animateLeavingScale
 import com.kaii.photos.helpers.motion_photo.rememberMotionPhotoState
 import com.kaii.photos.helpers.paging.PhotoLibraryUIModel
 import com.kaii.photos.helpers.scrolling.SinglePhotoScrollState
@@ -149,6 +155,15 @@ fun HorizontalImageList(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    // the current one is being deleted
+    val isLeaving by remember(items, state) {
+        derivedStateOf {
+            val current = items.itemSnapshotList.getOrNull(state.currentPage) as? PhotoLibraryUIModel.MediaImpl
+
+            current != null && current.item in LeavingMedia
+        }
+    }
+
     HorizontalPager(
         state = state,
         verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +173,7 @@ fun HorizontalImageList(
         beyondViewportPageCount = 1,
         key = items.itemKey { it.itemKey() },
         snapPosition = SnapPosition.Center,
-        userScrollEnabled = !scrollState.privacyMode && !scrollState.videoLock,
+        userScrollEnabled = !scrollState.privacyMode && !scrollState.videoLock && !isLeaving,
         modifier = modifier
             .fillMaxHeight()
             .semantics {
@@ -183,6 +198,40 @@ fun HorizontalImageList(
         val media = items[index] as? PhotoLibraryUIModel.MediaImpl ?: return@HorizontalPager
 
         val zoomableState = rememberGlideZoomableState()
+
+        val leavingScale by animateLeavingScale(media.item)
+
+        // the neighbours wait until the deleted one is gone, then the one that takes its place grows in
+        val isWaiting = isLeaving && state.currentPage != index
+        val arrival by animateFloatAsState(
+            targetValue = if (isWaiting) 0f else 1f,
+            animationSpec =
+                if (isWaiting) snap()
+                else tween(
+                    durationMillis = AnimationConstants.DURATION_SHORT,
+                    easing = LinearOutSlowInEasing
+                )
+        )
+
+        val backdropModifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = leavingScale * arrival
+            }
+
+        val mediaModifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = leavingScale * (0.8f + arrival * 0.2f)
+                scaleY = scaleX
+                alpha = leavingScale * arrival
+            }
+
+        if (media.item in LeavingMedia) {
+            LaunchedEffect(Unit) {
+                videoPlayerState.stop(media.item)
+            }
+        }
 
         if (state.settledPage != index) {
             LaunchedEffect(Unit) {
@@ -223,35 +272,39 @@ fun HorizontalImageList(
                     .fillMaxSize()
             ) {
                 if (blurViews()) {
-                    BlurredBackdrop(
-                        model = glideModel,
-                        signature = media::signature,
-                        useCache = useCache
-                    )
+                    Box(modifier = backdropModifier) {
+                        BlurredBackdrop(
+                            model = glideModel,
+                            signature = media::signature,
+                            useCache = useCache
+                        )
+                    }
                 }
 
-                VideoPlayer(
-                    item = media.item,
-                    auth = { media.auth },
-                    endpoint = { media.endpoint ?: "" },
-                    state = videoPlayerState,
-                    appBarsVisible = appBarsVisible,
-                    scrollState = scrollState,
-                    window = window,
-                    shouldPlay = {
-                        state.settledPage == index
-                    },
-                    useCache = useCache(),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1f - swipeDownProgress() * 0.25f
-                            scaleY = 1f - swipeDownProgress() * 0.25f
+                Box(modifier = mediaModifier) {
+                    VideoPlayer(
+                        item = media.item,
+                        auth = { media.auth },
+                        endpoint = { media.endpoint ?: "" },
+                        state = videoPlayerState,
+                        appBarsVisible = appBarsVisible,
+                        scrollState = scrollState,
+                        window = window,
+                        shouldPlay = {
+                            state.settledPage == index
                         },
-                    playerSlot = {
-                        if (state.settledPage == index) playerSlot()
-                    }
-                )
+                        useCache = useCache(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = 1f - swipeDownProgress() * 0.25f
+                                scaleY = 1f - swipeDownProgress() * 0.25f
+                            },
+                        playerSlot = {
+                            if (state.settledPage == index) playerSlot()
+                        }
+                    )
+                }
             }
         } else {
             Box(
@@ -278,62 +331,66 @@ fun HorizontalImageList(
                 }
 
                 if (blurViews()) {
-                    BlurredBackdrop(
-                        model = glideThumbnailModel ?: glideModel,
-                        signature = media::signature,
-                        useCache = useCache
-                    )
+                    Box(modifier = backdropModifier) {
+                        BlurredBackdrop(
+                            model = glideThumbnailModel ?: glideModel,
+                            signature = media::signature,
+                            useCache = useCache
+                        )
+                    }
                 }
 
-                if (motionPhoto.isMotionPhoto) {
-                    MotionPhotoView(
-                        item = media.item,
-                        state = videoPlayerState,
-                        zoomableState = zoomableState,
-                        appBarsVisible = appBarsVisible,
-                        window = window,
-                        auth = { media.auth },
-                        endpoint = { media.endpoint ?: "" },
-                        shouldPlay = { state.settledPage == index },
-                        playerSlot = {
-                            if (state.settledPage == index) playerSlot()
-                        },
-                        glideImageView = @Composable { modifier ->
-                            GlideView(
-                                model = glideModel,
-                                thumbnailModel = glideThumbnailModel,
-                                item = media.item,
-                                zoomableState = zoomableState,
-                                window = window,
-                                useCache = useCache(),
-                                appBarsVisible = appBarsVisible,
-                                modifier = modifier,
-                                disableSetBarVisibility = true
-                            )
-                        },
-                        modifier = Modifier
-                            .graphicsLayer {
-                                scaleX = 1f - swipeDownProgress() * 0.25f
-                                scaleY = 1f - swipeDownProgress() * 0.25f
-                            }
-                    )
-                } else {
-                    GlideView(
-                        model = glideModel,
-                        thumbnailModel = glideThumbnailModel,
-                        item = media.item,
-                        zoomableState = zoomableState,
-                        window = window,
-                        useCache = useCache(),
-                        appBarsVisible = appBarsVisible,
-                        isHidden = isSecuredMedia,
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .graphicsLayer {
-                                scaleX = 1f - swipeDownProgress() * 0.25f
-                                scaleY = 1f - swipeDownProgress() * 0.25f
-                            }
-                    )
+                Box(modifier = mediaModifier) {
+                    if (motionPhoto.isMotionPhoto) {
+                        MotionPhotoView(
+                            item = media.item,
+                            state = videoPlayerState,
+                            zoomableState = zoomableState,
+                            appBarsVisible = appBarsVisible,
+                            window = window,
+                            auth = { media.auth },
+                            endpoint = { media.endpoint ?: "" },
+                            shouldPlay = { state.settledPage == index },
+                            playerSlot = {
+                                if (state.settledPage == index) playerSlot()
+                            },
+                            glideImageView = @Composable { modifier ->
+                                GlideView(
+                                    model = glideModel,
+                                    thumbnailModel = glideThumbnailModel,
+                                    item = media.item,
+                                    zoomableState = zoomableState,
+                                    window = window,
+                                    useCache = useCache(),
+                                    appBarsVisible = appBarsVisible,
+                                    modifier = modifier,
+                                    disableSetBarVisibility = true
+                                )
+                            },
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = 1f - swipeDownProgress() * 0.25f
+                                    scaleY = 1f - swipeDownProgress() * 0.25f
+                                }
+                        )
+                    } else {
+                        GlideView(
+                            model = glideModel,
+                            thumbnailModel = glideThumbnailModel,
+                            item = media.item,
+                            zoomableState = zoomableState,
+                            window = window,
+                            useCache = useCache(),
+                            appBarsVisible = appBarsVisible,
+                            isHidden = isSecuredMedia,
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .graphicsLayer {
+                                    scaleX = 1f - swipeDownProgress() * 0.25f
+                                    scaleY = 1f - swipeDownProgress() * 0.25f
+                                }
+                        )
+                    }
                 }
             }
         }

@@ -16,6 +16,7 @@ import com.kaii.photos.database.escapeLikeWildcards
 import com.kaii.photos.datastore.AlbumSortMode
 import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.state.AlbumGridState
+import com.kaii.photos.domain.files.FileOperationItemMetadata
 import com.kaii.photos.helpers.grid_management.MediaItemSortMode
 import com.kaii.photos.helpers.grid_management.SelectionManager
 import com.kaii.photos.mediastore.MediaType
@@ -330,6 +331,10 @@ interface MediaDao {
 
     @Query(value = "DELETE FROM media WHERE id IN (:ids)")
     suspend fun deleteAll(ids: List<Long>)
+
+    /** for files that are gone already, so the lists don't have to wait for the next sync */
+    suspend fun deleteFiles(files: List<FileOperationItemMetadata>) =
+        files.map { it.id }.chunked(500).forEach { deleteAll(it) }
 
     // TODO: look into optimizing this somehow for numerous nested folders (50+ subfolders, etc)
     private fun buildPathPrefixQuery(

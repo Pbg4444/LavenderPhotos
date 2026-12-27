@@ -76,6 +76,7 @@ import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.domain.files.FileOperationError
 import com.kaii.photos.domain.files.FileOperationProgress
 import com.kaii.photos.helpers.AnimationConstants
+import com.kaii.photos.helpers.LeavingMedia
 import com.kaii.photos.helpers.PhotoGridConstants
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.SingleViewConstants
@@ -691,7 +692,10 @@ private fun SinglePhotoViewCommon(
                         }
                     }
                 },
-                runAction = runAction,
+                runAction = { action ->
+                    // the next one isn't here yet right after deleting
+                    if (mediaItem !in LeavingMedia) runAction(action)
+                },
                 modifier = Modifier
                     .singlePhotoBottomBarProperties(
                         draggableState = draggableState,

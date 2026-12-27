@@ -3,6 +3,7 @@ package com.kaii.photos.file_management.managers.impl
 import android.content.Intent
 import com.kaii.photos.database.daos.MediaDao
 import com.kaii.photos.datastore.AlbumType
+import com.kaii.photos.di.ApplicationScope
 import com.kaii.photos.domain.Result
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.domain.files.FileOperationCopyResult
@@ -15,7 +16,9 @@ import com.kaii.photos.file_management.managers.operations.LocalEncryptOperation
 import com.kaii.photos.file_management.managers.operations.LocalGetExifOperation
 import com.kaii.photos.file_management.managers.operations.LocalSourceCopyOperation
 import com.kaii.photos.file_management.managers.operations.RenameAlbumOperation
+import com.kaii.photos.helpers.LeavingMedia
 import com.kaii.photos.helpers.exif.MediaData
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -29,7 +32,8 @@ class LocalFileManager @Inject constructor(
     private val renameAlbum: RenameAlbumOperation,
     private val copyOperation: LocalSourceCopyOperation,
     private val encrypt: LocalEncryptOperation,
-    private val getExif: LocalGetExifOperation
+    private val getExif: LocalGetExifOperation,
+    @param:ApplicationScope private val scope: CoroutineScope
 ) : LocalSourceFileManager {
     override suspend fun copyFiles(
         files: List<FileOperationItemMetadata>,
@@ -170,10 +174,12 @@ class LocalFileManager @Inject constructor(
 
         emit(
             value = FileOperationProgress.Finished(
-                result = gateway.trash(
-                    files = files,
-                    isTrashed = isTrashed
-                )
+                result = shrinkOut(files = files, shrinkFirst = !isTrashed, fromLibrary = isTrashed) {
+                    gateway.trash(
+                        files = files,
+                        isTrashed = isTrashed
+                    )
+                }
             )
         )
     }
@@ -192,12 +198,30 @@ class LocalFileManager @Inject constructor(
 
         emit(
             value = FileOperationProgress.Finished(
-                result = gateway.delete(
-                    files = files
-                )
+                result = shrinkOut(files = files, shrinkFirst = true, fromLibrary = true) {
+                    gateway.delete(
+                        files = files
+                    )
+                }
             )
         )
     }
+
+    private suspend fun shrinkOut(
+        files: List<FileOperationItemMetadata>,
+        shrinkFirst: Boolean,
+        fromLibrary: Boolean,
+        operation: () -> Result<Unit, FileOperationError>
+    ): Result<Unit, FileOperationError> =
+        // if android has to ask first, FileOperationProgressEffect does this once the user agreed
+        if (!gateway.canManageMedia()) operation()
+        else LeavingMedia.shrinkOut(
+            files = files,
+            scope = scope,
+            shrinkFirst = shrinkFirst,
+            dropFromLists = { if (fromLibrary) mediaDao.deleteFiles(files) },
+            operation = operation
+        )
 
     override suspend fun favouriteFile(
         files: List<FileOperationItemMetadata>,
