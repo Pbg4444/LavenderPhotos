@@ -42,6 +42,10 @@ class TabPagerState(
     val settledTab: Int
         get() = tabAt(pagerState.settledPage)
 
+    /** The tab being swiped to, known as soon as the swipe starts. */
+    val targetTab: Int
+        get() = tabAt(pagerState.targetPage)
+
     /** The index of the tab that [page] shows. */
     fun tabAt(page: Int): Int {
         val (first, second) = swappedPages ?: return page
@@ -66,6 +70,8 @@ class TabPagerState(
         )
 
         pagerState.scroll {
+            with(pagerState) { updateTargetPage(target) }
+
             // load the new tab first, otherwise the start of the swipe gets skipped
             withFrameNanos {}
 

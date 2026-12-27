@@ -90,11 +90,12 @@ fun MainAppTopBar(
             ) {
                 AnimatedVisibility(
                     visible = showAddAlbumButton() && !isFromMediaPicker,
+                    // same spring as switching tabs, so they move together
                     enter = scaleIn(
-                        animationSpec = AnimationConstants.expressiveSpring()
+                        animationSpec = AnimationConstants.defaultSpring()
                     ),
                     exit = scaleOut(
-                        animationSpec = AnimationConstants.expressiveSpring()
+                        animationSpec = AnimationConstants.defaultSpring()
                     )
                 ) {
                     var showAlbumTypeDialog by remember { mutableStateOf(false) }
