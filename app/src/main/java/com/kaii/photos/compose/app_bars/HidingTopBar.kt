@@ -41,7 +41,7 @@ class HidingTopBarState(
     private var animation: Job? = null
     private var height = 0f
 
-    var enabled by mutableStateOf(false)
+    var enabled by mutableStateOf(true)
         internal set
 
     /** keeps the bar visible regardless of scrolling, for example while selecting items */
@@ -108,7 +108,7 @@ fun rememberHidingTopBarState(locked: Boolean = false): HidingTopBarState {
 
     val enabled by PhotosApplication.appModule.settings.lookAndFeel
         .getHideTopBarOnScroll()
-        .collectAsStateWithLifecycle(initialValue = false)
+        .collectAsStateWithLifecycle(initialValue = true)
 
     SideEffect {
         state.enabled = enabled

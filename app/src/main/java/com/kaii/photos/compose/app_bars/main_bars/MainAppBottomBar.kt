@@ -76,7 +76,7 @@ fun MainAppBottomBar(
     tabPagerState: TabPagerState,
     tabs: List<BottomBarTab>,
     selectionManager: SelectionManager,
-    scrollBehaviour: FloatingToolbarScrollBehavior,
+    scrollBehaviour: FloatingToolbarScrollBehavior?,
     confirmToDelete: () -> Boolean,
     doNotTrash: () -> Boolean,
     runAction: (action: FileOperationAction) -> Unit
@@ -97,7 +97,7 @@ fun MainAppBottomBar(
             .fillMaxWidth(1f)
     ) {
         val animatedShadowColor by animateColorAsState(
-            targetValue = if (scrollBehaviour.state.offset == 0f) Color.Black else Color.Black.copy(alpha = 0f),
+            targetValue = if (scrollBehaviour == null || scrollBehaviour.state.offset == 0f) Color.Black else Color.Black.copy(alpha = 0f),
             animationSpec = tween(
                 durationMillis = AnimationConstants.DURATION
             )

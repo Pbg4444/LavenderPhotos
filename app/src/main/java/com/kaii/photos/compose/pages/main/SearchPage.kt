@@ -52,7 +52,8 @@ fun SearchPage(
     isMediaPicker: Boolean,
     isMultiSelectMode: Boolean,
     topBarState: HidingTopBarState,
-    contentPadding: PaddingValues
+    contentPadding: PaddingValues,
+    onScrolledToTop: () -> Unit
 ) {
     val gridState = rememberLazyGridState()
     val topPadding = contentPadding.calculateTopPadding()
@@ -93,7 +94,7 @@ fun SearchPage(
                 useRoundedCorners = { useRoundedCorners },
                 vibrateOnClick = { vibrateOnClick },
                 contentPadding = PaddingValues(top = if (topBarState.enabled) topPadding + 64.dp else 0.dp),
-                onScrolledToTop = topBarState::show,
+                onScrolledToTop = onScrolledToTop,
                 modifier = Modifier
                     .align(Alignment.Center)
             )

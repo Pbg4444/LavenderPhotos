@@ -87,7 +87,7 @@ fun LookAndFeelSettingsPage(modifier: Modifier = Modifier) {
     val blurViews by settings.getBlurViews().collectAsStateWithLifecycle(initialValue = false)
     val vibrateOnMediaClick by settings.getVibrateOnMediaClick().collectAsStateWithLifecycle(initialValue = false)
 
-    val hideTopBarOnScroll by settings.getHideTopBarOnScroll().collectAsStateWithLifecycle(initialValue = false)
+    val hideTopBarOnScroll by settings.getHideTopBarOnScroll().collectAsStateWithLifecycle(initialValue = true)
     val showScrollbar by settings.getShowScrollbar().collectAsStateWithLifecycle(initialValue = true)
 
     LookAndFeelSettingsPageImpl(
