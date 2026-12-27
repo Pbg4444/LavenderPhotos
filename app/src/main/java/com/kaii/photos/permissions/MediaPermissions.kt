@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.kaii.photos.permissions.files.hasAllFilesAccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,6 +28,11 @@ class MediaPermissionsState(
         uris: List<Uri>,
     ) = withContext(Dispatchers.IO) {
         if (uris.isEmpty()) return@withContext
+
+        if (hasAllFilesAccess()) {
+            onGranted()
+            return@withContext
+        }
 
         val allGranted = uris.all {
             context.checkUriPermission(

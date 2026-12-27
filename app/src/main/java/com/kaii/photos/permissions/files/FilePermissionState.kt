@@ -47,7 +47,7 @@ class FilePermissionsState(
     }
 
     fun get(uris: List<Uri>) {
-        if (uris.isEmpty() || checkGranted(uris = uris)) {
+        if (uris.isEmpty() || hasAllFilesAccess() || checkGranted(uris = uris)) {
             onGranted()
             return
         }

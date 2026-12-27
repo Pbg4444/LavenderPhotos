@@ -25,6 +25,7 @@ import com.kaii.photos.helpers.parent
 import com.kaii.photos.helpers.toBasePath
 import com.kaii.photos.helpers.toRelativePath
 import com.kaii.photos.helpers.volumeName
+import com.kaii.photos.permissions.files.hasAllFilesAccess
 import java.io.File
 import kotlin.math.roundToLong
 import kotlin.time.ExperimentalTime
@@ -42,21 +43,25 @@ fun ContentResolver.insertMedia(
     media: MediaStoreData,
     destination: String
 ): Uri? {
-    val volumeName = destination.volumeName(
+    val directory = destination.trim().removeSuffix("/") + "/" // the root of a volume is only recognized like this
+    val volumeName = directory.volumeName(
         currentVolumes = MediaStore.getExternalVolumeNames(context)
     )
 
-    val relativeDestination = destination.toRelativePath()
+    val relativeDestination = directory.toRelativePath()
     val storageContentUri = getStorageContentUri(
         relativePath = relativeDestination,
         type = media.type,
         volumeName = volumeName
     )
 
-    if (storageContentUri != null && volumeName == MediaStore.VOLUME_EXTERNAL) {
+    // android allows new files in every folder and on every volume then
+    val allFilesAccess = volumeName != null && hasAllFilesAccess()
+
+    if (storageContentUri != null && (volumeName == MediaStore.VOLUME_EXTERNAL || allFilesAccess)) {
         val contentValues = ContentValues().apply {
             put(MediaColumns.DISPLAY_NAME, media.displayName)
-            put(MediaColumns.RELATIVE_PATH, relativeDestination)
+            put(MediaColumns.RELATIVE_PATH, relativeDestination.ifEmpty { "/" })
             put(MediaColumns.MIME_TYPE, media.mimeType)
 
             put(MediaColumns.DATE_TAKEN, media.dateTaken)
@@ -76,10 +81,10 @@ fun ContentResolver.insertMedia(
     val fullUriPath = context.getExternalStorageContentUriFromAbsolutePath(destination, true)
 
     try {
-        val directory = DocumentFile.fromTreeUri(context, fullUriPath)
-        Log.d(TAG, "Directory URI path ${directory?.uri}")
+        val documentDirectory = DocumentFile.fromTreeUri(context, fullUriPath)
+        Log.d(TAG, "Directory URI path ${documentDirectory?.uri}")
 
-        val createdFile = directory?.createFile(media.mimeType, fileName)
+        val createdFile = documentDirectory?.createFile(media.mimeType, fileName)
 
         if (createdFile == null) {
             Log.e(TAG, "Unable to create document file for directory $destination and file ${media.absolutePath} ${media.uri}")
@@ -275,6 +280,10 @@ private fun getStorageContentUri(
 
         relativePath.startsWith(Environment.DIRECTORY_DOCUMENTS) ||
                 relativePath.startsWith(Environment.DIRECTORY_DOWNLOADS) -> MediaStore.Files.getContentUri(volumeName)
+
+        volumeName != null && hasAllFilesAccess() -> {
+            if (type == MediaType.Image) MediaStore.Images.Media.getContentUri(volumeName) else MediaStore.Video.Media.getContentUri(volumeName)
+        }
 
         else -> null
     }

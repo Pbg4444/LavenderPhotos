@@ -33,6 +33,7 @@ import com.kaii.photos.mediastore.getMediaFromTrashId
 import com.kaii.photos.mediastore.insertMedia
 import com.kaii.photos.mediastore.setDateForMedia
 import com.kaii.photos.mediastore.toContentId
+import com.kaii.photos.permissions.files.hasAllFilesAccess
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.kaii_lb.lavender.immichintegration.AssetSource
 import io.github.kaii_lb.lavender.immichintegration.UriAssetSource
@@ -50,7 +51,7 @@ class AndroidMediaStoreGatewayImpl @Inject constructor(
     private val contentResolver = context.contentResolver
 
     override fun canManageMedia(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
+        hasAllFilesAccess() || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
 
     override fun insertMedia(
         media: MediaStoreData,
@@ -126,7 +127,7 @@ class AndroidMediaStoreGatewayImpl @Inject constructor(
         if (files.isEmpty()) return Result.Success(Unit)
 
         val result =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)) {
+            if (canManageMedia()) {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_TRASHED, isTrashed)
                 }
@@ -202,7 +203,7 @@ class AndroidMediaStoreGatewayImpl @Inject constructor(
         if (files.isEmpty()) return Result.Success(Unit)
 
         val result =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)) {
+            if (canManageMedia()) {
                 val contentValues = ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_FAVORITE, isFavourite)
                 }
@@ -322,7 +323,7 @@ class AndroidMediaStoreGatewayImpl @Inject constructor(
         if (files.isEmpty()) return Result.Success(Unit)
 
         val result =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)) {
+            if (canManageMedia()) {
                 applyBatchedModification(
                     files = files,
                     operation = { uri -> ContentProviderOperation.newDelete(uri).build() },

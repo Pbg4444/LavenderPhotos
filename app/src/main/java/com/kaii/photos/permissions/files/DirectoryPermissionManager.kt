@@ -74,8 +74,8 @@ class DirectoryPermissionManager(
     fun start(directories: Set<String>) {
         if (running) throw IllegalStateException("Cannot get directory permissions while another permission request is running!")
 
-        // cloud/custom albums
-        if (directories.isEmpty()) {
+        // cloud/custom albums, or every directory is allowed already
+        if (directories.isEmpty() || hasAllFilesAccess()) {
             running = false
             onGranted()
             return

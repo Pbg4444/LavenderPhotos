@@ -12,6 +12,7 @@ import com.kaii.photos.domain.files.FileOperationProgress
 import com.kaii.photos.domain.files.FileOperationUIEvent
 import com.kaii.photos.helpers.LeavingMedia
 import com.kaii.photos.permissions.files.DynamicActivityResultLauncher
+import com.kaii.photos.permissions.files.hasAllFilesAccess
 import com.kaii.photos.presentation.effects.rememberFileOperationProgressState
 import io.github.kaii_lb.lavender.snackbars.LavenderSnackbarController
 import io.github.kaii_lb.lavender.snackbars.LavenderSnackbarEvent
@@ -57,6 +58,12 @@ fun FileOperationProgressEffect(
                 }
 
                 is FileOperationUIEvent.LaunchDynamicResultIntent -> {
+                    // android would only ask for what's allowed already
+                    if (event is FileOperationUIEvent.LaunchDynamicResultIntent.IntentWithFollowUpAction && hasAllFilesAccess()) {
+                        runAction(event.followUpAction)
+                        return@collect
+                    }
+
                     dynamicActivityResultLauncher.launch(
                         intentSender = event.intentSender,
                         action = event.action
