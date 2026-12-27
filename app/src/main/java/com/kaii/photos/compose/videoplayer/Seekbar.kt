@@ -56,7 +56,7 @@ fun VideoPlayerSeekbar(
 
             SliderDefaults.Track(
                 sliderState = sliderState,
-                trackInsideCornerSize = 8.dp,
+                trackInsideCornerSize = 2.dp,
                 colors = colors.copy(
                     activeTickColor = colors.activeTrackColor,
                     inactiveTickColor = colors.inactiveTrackColor,
@@ -71,8 +71,9 @@ fun VideoPlayerSeekbar(
                 ),
                 thumbTrackGapSize = 4.dp,
                 drawTick = { _, _ -> },
+                drawStopIndicator = null,
                 modifier = Modifier
-                    .height(20.dp)
+                    .height(8.dp)
             )
         },
         interactionSource = localInteractionSource,

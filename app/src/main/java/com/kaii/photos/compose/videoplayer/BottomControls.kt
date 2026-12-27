@@ -8,6 +8,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,9 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
@@ -38,13 +37,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import com.kaii.photos.R
-import com.kaii.photos.compose.widgets.rememberDeviceOrientation
 import com.kaii.photos.helpers.TextStylingConstants
 import com.kaii.photos.helpers.formatLikeANormalPerson
 import com.kaii.photos.screens.video.LavenderExoPlayer
@@ -72,18 +69,38 @@ fun VideoPlayerControllerBottomControls(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(space = 4.dp),
-        horizontalAlignment = Alignment.End
     ) {
         Row(
             modifier = Modifier
-                .wrapContentSize(),
+                .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(
-                space = 8.dp,
-                alignment = Alignment.End
-            )
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            val position = currentVideoPosition().roundToInt().seconds.formatLikeANormalPerson().first
+            val total = duration().coerceAtLeast(0f).roundToInt().seconds.formatLikeANormalPerson().first
+
+            // video progress and total duration
+            Box(
+                modifier = Modifier
+                    .height(32.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "$position / $total",
+                    style = TextStyle(
+                        fontSize = TextUnit(12f, TextUnitType.Sp),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontFeatureSettings = "tnum" // same width digits, so the pill doesn't wobble
+                    ),
+                    maxLines = 1
+                )
+            }
+
+            Spacer(modifier = Modifier.weight(1f))
+
             AnimatedVisibility(
                 visible = audioTracks().size > 1,
                 enter = fadeIn() + scaleIn(
@@ -122,13 +139,6 @@ fun VideoPlayerControllerBottomControls(
                     )
                 }
             }
-
-            val isLandscape by rememberDeviceOrientation()
-            Spacer(
-                modifier =
-                    if (!isLandscape) Modifier.weight(1f)
-                    else Modifier
-            )
 
             // repeat mode button
             FilledTonalIconToggleButton(
@@ -199,74 +209,17 @@ fun VideoPlayerControllerBottomControls(
             }
         }
 
-        Row(
+        VideoPlayerSeekbar(
+            currentPosition = currentVideoPosition,
+            duration = duration,
             modifier = Modifier
                 .fillMaxWidth()
-                .wrapContentHeight(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val currentDurationFormatted =
-                currentVideoPosition().roundToInt().seconds.formatLikeANormalPerson()
+        ) { pos ->
+            onAnyTap()
 
-            // video progress
-            Row(
-                modifier = Modifier
-                    .height(32.dp)
-                    .width(if (currentDurationFormatted.second) 72.dp else 48.dp)
-                    .clip(RoundedCornerShape(1000.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(4.dp, 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = currentDurationFormatted.first,
-                    style = TextStyle(
-                        fontSize = TextUnit(12f, TextUnitType.Sp),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                    ),
-                )
-            }
-
-
-            VideoPlayerSeekbar(
-                currentPosition = currentVideoPosition,
-                duration = duration,
-                modifier = Modifier
-                    .weight(1f)
-            ) { pos ->
-                onAnyTap()
-
-                seekTo(
-                    (pos * 1000f).coerceAtMost(duration() * 1000f).toLong()
-                )
-            }
-
-            val formattedDuration =
-                duration().coerceAtLeast(0f).roundToInt().seconds.formatLikeANormalPerson()
-
-            // total duration
-            Row(
-                modifier = Modifier
-                    .height(32.dp)
-                    .width(if (formattedDuration.second) 72.dp else 48.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(1000.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                    .padding(4.dp, 0.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = formattedDuration.first,
-                    style = TextStyle(
-                        fontSize = TextUnit(12f, TextUnitType.Sp),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        textAlign = TextAlign.Center,
-                    )
-                )
-            }
+            seekTo(
+                (pos * 1000f).coerceAtMost(duration() * 1000f).toLong()
+            )
         }
     }
 }

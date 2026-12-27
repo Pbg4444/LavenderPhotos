@@ -429,6 +429,7 @@ private fun VideoPlayerUI(
                     playbackSpeed = { state.playbackSpeed },
                     audioTracks = { state.audioTracks },
                     selectedAudioTrack = { state.selectedAudioTrack },
+                    bottomBarHeight = if (isOpenWithView) 80.dp else 64.dp,
                     modifier = Modifier.fillMaxSize(),
                     onAnyTap = { state.delayHide() },
                     togglePlayPause = {

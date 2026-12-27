@@ -7,14 +7,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kaii.photos.R
@@ -46,6 +48,7 @@ fun VideoPlayerControls(
     playbackSpeed: () -> Float,
     audioTracks: () -> List<LavenderExoPlayer.AudioTrack>,
     selectedAudioTrack: () -> LavenderExoPlayer.AudioTrack?,
+    bottomBarHeight: Dp,
     modifier: Modifier,
     onAnyTap: () -> Unit,
     togglePlayPause: () -> Unit,
@@ -87,11 +90,17 @@ fun VideoPlayerControls(
             }
         }
 
-        Row(
+        Box(
             modifier = Modifier
-                .height(if (isLandscape) 72.dp else 196.dp)
-                .align(Alignment.BottomCenter),
-            verticalAlignment = Alignment.Top
+                .align(Alignment.BottomCenter)
+                .then(
+                    // the bottom bar isn't shown in landscape
+                    if (isLandscape) Modifier
+                    else Modifier
+                        .windowInsetsPadding(BottomAppBarDefaults.windowInsets)
+                        .padding(bottom = bottomBarHeight)
+                )
+                .padding(bottom = 4.dp)
         ) {
             VideoPlayerControllerBottomControls(
                 currentVideoPosition = currentVideoPosition,
