@@ -63,6 +63,7 @@ class VideoPlayerState(
     private val endOfVideoDebouncer = JobDebouncer(coroutineScope, VideoPlayerConstants.END_OF_VIDEO_TIMEOUT.milliseconds)
 
     private var currentSource = ""
+    private var currentItemUri = ""
     private var autoPlay = false
     private var loopMode = 0
     private var muteOnStart = true
@@ -83,7 +84,7 @@ class VideoPlayerState(
         private set
 
     var controlsVisible by mutableStateOf(true)
-    var shouldPlay = { true }
+    var shouldPlay = { false } // nothing to play until setSource
 
     var videoTitle by mutableStateOf("")
         private set
@@ -210,6 +211,7 @@ class VideoPlayerState(
 
         if (currentSource == uri) return@withContext
         currentSource = uri
+        currentItemUri = item.uri
 
         audioTracks.clear()
         videoTitle = item.displayName
@@ -365,6 +367,19 @@ class VideoPlayerState(
         player.pause()
 
         if (currentPosition > 0f) player.setScrubbingModeEnabled(true)
+    }
+
+    /** for when [item] isn't on screen anymore, it loads again once it's back */
+    fun stop(item: MediaStoreData) {
+        // another video might have taken over already
+        if (isReleased || currentItemUri != item.uri) return
+
+        isPlaying = false
+        currentSource = ""
+
+        playingRunner.cancel()
+        endOfVideoDebouncer.cancel()
+        player.pause()
     }
 
     fun seekBack() {
