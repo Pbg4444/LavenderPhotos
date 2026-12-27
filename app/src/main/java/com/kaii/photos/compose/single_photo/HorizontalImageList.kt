@@ -198,6 +198,7 @@ fun HorizontalImageList(
         val media = items[index] as? PhotoLibraryUIModel.MediaImpl ?: return@HorizontalPager
 
         val zoomableState = rememberGlideZoomableState()
+        val rotationState = rememberRotationState()
 
         val leavingScale by animateLeavingScale(media.item)
 
@@ -235,6 +236,7 @@ fun HorizontalImageList(
 
         if (state.settledPage != index) {
             LaunchedEffect(Unit) {
+                rotationState.reset()
                 zoomableState.resetZoom(
                     animationSpec = snap()
                 )
@@ -340,7 +342,11 @@ fun HorizontalImageList(
                     }
                 }
 
-                Box(modifier = mediaModifier) {
+                RotatableBox(
+                    state = rotationState,
+                    zoomableState = zoomableState,
+                    modifier = mediaModifier
+                ) {
                     if (motionPhoto.isMotionPhoto) {
                         MotionPhotoView(
                             item = media.item,
@@ -384,7 +390,6 @@ fun HorizontalImageList(
                             appBarsVisible = appBarsVisible,
                             isHidden = isSecuredMedia,
                             modifier = Modifier
-                                .align(Alignment.Center)
                                 .graphicsLayer {
                                     scaleX = 1f - swipeDownProgress() * 0.25f
                                     scaleY = 1f - swipeDownProgress() * 0.25f
@@ -449,6 +454,7 @@ fun GlideView(
                 zoomState.resetZoom()
             }
         },
+        clipToBounds = false, // it's clipped by the RotatableBox, this would cut it off while turning
         modifier = modifier
             .fillMaxSize()
     ) {

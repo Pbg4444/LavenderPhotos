@@ -60,7 +60,9 @@ import com.kaii.photos.compose.app_bars.BottomAppBarItem
 import com.kaii.photos.compose.app_bars.setBarVisibility
 import com.kaii.photos.compose.single_photo.GlideView
 import com.kaii.photos.compose.single_photo.MotionPhotoView
+import com.kaii.photos.compose.single_photo.RotatableBox
 import com.kaii.photos.compose.single_photo.rememberGlideZoomableState
+import com.kaii.photos.compose.single_photo.rememberRotationState
 import com.kaii.photos.compose.videoplayer.VideoPlayer
 import com.kaii.photos.compose.videoplayer.rememberPlayerView
 import com.kaii.photos.compose.widgets.rememberDeviceOrientation
@@ -196,45 +198,50 @@ fun OpenWithContent(
                     playerSlot = playerSlot
                 )
             } else {
-                if (motionPhoto.isMotionPhoto) {
-                    MotionPhotoView(
-                        item = MediaStoreData.dummyItem.copy(
-                            uri = uri.toString()
-                        ),
-                        state = videoPlayerState,
-                        zoomableState = zoomableState,
-                        appBarsVisible = appBarsVisible,
-                        window = window,
-                        auth = { Auth.None },
-                        endpoint = { "" },
-                        shouldPlay = { true },
-                        playerSlot = playerSlot,
-                        glideImageView = @Composable { modifier ->
-                            GlideView(
-                                model = uri,
-                                item = MediaStoreData.dummyItem,
-                                zoomableState = zoomableState,
-                                window = window,
-                                appBarsVisible = appBarsVisible,
-                                modifier = modifier,
-                                useCache = false,
-                                disableSetBarVisibility = true
-                            )
-                        },
-                    )
-                } else {
-                    BackHandler {
-                        (context as Activity).finish()
-                    }
+                RotatableBox(
+                    state = rememberRotationState(),
+                    zoomableState = zoomableState
+                ) {
+                    if (motionPhoto.isMotionPhoto) {
+                        MotionPhotoView(
+                            item = MediaStoreData.dummyItem.copy(
+                                uri = uri.toString()
+                            ),
+                            state = videoPlayerState,
+                            zoomableState = zoomableState,
+                            appBarsVisible = appBarsVisible,
+                            window = window,
+                            auth = { Auth.None },
+                            endpoint = { "" },
+                            shouldPlay = { true },
+                            playerSlot = playerSlot,
+                            glideImageView = @Composable { modifier ->
+                                GlideView(
+                                    model = uri,
+                                    item = MediaStoreData.dummyItem,
+                                    zoomableState = zoomableState,
+                                    window = window,
+                                    appBarsVisible = appBarsVisible,
+                                    modifier = modifier,
+                                    useCache = false,
+                                    disableSetBarVisibility = true
+                                )
+                            },
+                        )
+                    } else {
+                        BackHandler {
+                            (context as Activity).finish()
+                        }
 
-                    GlideView(
-                        model = uri,
-                        item = MediaStoreData.dummyItem,
-                        zoomableState = zoomableState,
-                        window = window,
-                        appBarsVisible = appBarsVisible,
-                        useCache = false
-                    )
+                        GlideView(
+                            model = uri,
+                            item = MediaStoreData.dummyItem,
+                            zoomableState = zoomableState,
+                            window = window,
+                            appBarsVisible = appBarsVisible,
+                            useCache = false
+                        )
+                    }
                 }
             }
         }
