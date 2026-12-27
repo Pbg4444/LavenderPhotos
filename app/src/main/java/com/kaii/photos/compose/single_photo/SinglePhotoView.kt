@@ -16,20 +16,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.BottomAppBarDefaults.windowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.FloatingToolbarDefaults.vibrantFloatingToolbarColors
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
@@ -54,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -84,14 +79,9 @@ import com.kaii.photos.helpers.PhotoGridConstants
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.TopBarDetailsFormat
 import com.kaii.photos.helpers.exif.MediaData
-import com.kaii.photos.helpers.motion_photo.rememberMotionPhotoState
 import com.kaii.photos.helpers.paging.PhotoLibraryUIModel
-import com.kaii.photos.helpers.parent
-import com.kaii.photos.helpers.rememberVibratorManager
 import com.kaii.photos.helpers.scrolling.retainSinglePhotoScrollState
-import com.kaii.photos.helpers.vibrateShort
 import com.kaii.photos.mediastore.MediaType
-import com.kaii.photos.mediastore.isLivePhoto
 import com.kaii.photos.mediastore.toFileOperationMetadata
 import com.kaii.photos.models.CustomAlbumViewModel
 import com.kaii.photos.models.FavouritesViewModel
@@ -102,7 +92,6 @@ import com.kaii.photos.models.SAFAlbumViewModel
 import com.kaii.photos.models.SearchViewModel
 import com.kaii.photos.models.tag_page.TagViewModel
 import com.kaii.photos.models.tag_page.TagViewModelFactory
-import com.kaii.photos.permissions.files.rememberDirectoryPermissionManager
 import com.kaii.photos.permissions.files.rememberDynamicActivityResultLauncher
 import com.kaii.photos.presentation.single_photos_views.rememberDismissSinglePhotoState
 import kotlinx.coroutines.Dispatchers
@@ -639,7 +628,7 @@ private fun SinglePhotoViewCommon(
                 showInfoDialog = { showInfoDialog },
                 privacyMode = { scrollState.privacyMode },
                 isOpenWithDefaultView = isOpenWithDefaultView,
-                showTags = album !is AlbumType.SAFFolder,
+                showTags = false,
                 showTagDialog = { showTagDialog },
                 topBarDetailsFormat = topBarDetailsFormat,
                 expandInfoDialog = {
@@ -824,33 +813,9 @@ private fun BottomBar(
                 .fillMaxWidth(1f),
             contentAlignment = Alignment.Center
         ) {
-            val coroutineScope = rememberCoroutineScope()
-
             HorizontalFloatingToolbar(
                 expanded = true,
                 colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-                floatingActionButton = {
-                    FilledIconButton(
-                        onClick = showEditingView,
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = vibrantFloatingToolbarColors().fabContentColor,
-                            containerColor = vibrantFloatingToolbarColors().fabContainerColor,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                        ),
-                        shapes = IconButtonDefaults.shapes(
-                            shape = IconButtonDefaults.mediumSquareShape,
-                            pressedShape = IconButtonDefaults.smallPressedShape
-                        ),
-                        enabled = !privacyMode && album() !is AlbumType.SAFFolder,
-                        modifier = Modifier
-                            .sizeIn(minWidth = 56.dp, minHeight = 56.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.paintbrush),
-                            contentDescription = "Edit this media"
-                        )
-                    }
-                },
                 modifier = Modifier
                     .windowInsetsPadding(windowInsets)
             ) {
@@ -867,83 +832,6 @@ private fun BottomBar(
                     Icon(
                         painter = painterResource(id = R.drawable.share),
                         contentDescription = stringResource(id = R.string.media_share)
-                    )
-                }
-
-                val dirPermissionManager = rememberDirectoryPermissionManager(
-                    onGranted = {
-                        runAction(
-                            FileOperationAction.Secure(
-                                files = listOf(currentItem().toFileOperationMetadata())
-                            )
-                        )
-                    }
-                )
-
-                var showMoveToSecureFolderDialog by remember { mutableStateOf(false) }
-                if (showMoveToSecureFolderDialog) {
-                    ConfirmationDialog(
-                        title = stringResource(id = R.string.media_secure_confirm),
-                        confirmButtonLabel = stringResource(id = R.string.media_secure),
-                        action = {
-                            dirPermissionManager.start(
-                                directories = setOf(currentItem().absolutePath.parent())
-                            )
-                        },
-                        onDismiss = {
-                            showMoveToSecureFolderDialog = false
-                        }
-                    )
-                }
-
-                val motionPhoto = rememberMotionPhotoState()
-                LaunchedEffect(currentItem().uri) {
-                    motionPhoto.reset()
-                    if (currentItem().isLivePhoto()) {
-                        motionPhoto.getFor(
-                            uri = currentItem().uri,
-                            type = currentItem().type
-                        )
-                    }
-                }
-
-                IconButton(
-                    onClick = {
-                        showMoveToSecureFolderDialog = true
-                    },
-                    enabled = !motionPhoto.isMotionPhoto
-                            && !privacyMode && !currentItem().isCloud
-                            && album() !is AlbumType.SAFFolder
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.secure_folder),
-                        contentDescription = stringResource(id = R.string.media_secure)
-                    )
-                }
-
-                val vibratorManager = rememberVibratorManager()
-                val isFavourited = currentItem().favourited
-
-                IconButton(
-                    onClick = {
-                        coroutineScope.launch {
-                            vibratorManager.vibrateShort()
-
-                            val item = currentItem()
-                            runAction(
-                                FileOperationAction.Favourite(
-                                    files = listOf(item.toFileOperationMetadata()),
-                                    isFavourite = !item.favourited,
-                                    album = album()
-                                )
-                            )
-                        }
-                    },
-                    enabled = !privacyMode && album() !is AlbumType.SAFFolder
-                ) {
-                    Icon(
-                        painter = painterResource(id = if (isFavourited) R.drawable.favourite_filled else R.drawable.favourite),
-                        contentDescription = stringResource(id = R.string.favourites_add_this)
                     )
                 }
 
@@ -1013,6 +901,16 @@ private fun BottomBar(
                     Icon(
                         painter = painterResource(id = R.drawable.trash),
                         contentDescription = stringResource(id = R.string.media_delete)
+                    )
+                }
+
+                IconButton(
+                    onClick = showEditingView,
+                    enabled = !privacyMode && album() !is AlbumType.SAFFolder
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.paintbrush),
+                        contentDescription = stringResource(id = R.string.edit)
                     )
                 }
             }
