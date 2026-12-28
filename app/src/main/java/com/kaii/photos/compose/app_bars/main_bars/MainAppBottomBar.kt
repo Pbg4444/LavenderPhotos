@@ -1,14 +1,8 @@
 package com.kaii.photos.compose.app_bars.main_bars
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -62,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaii.photos.R
 import com.kaii.photos.compose.app_bars.SelectingBottomBarItems
+import com.kaii.photos.compose.widgets.MorphingContent
 import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.BottomBarTab
 import com.kaii.photos.domain.files.FileOperationAction
@@ -132,44 +126,11 @@ fun MainAppBottomBar(
             content = {
                 val isSelecting by selectionManager.enabled.collectAsStateWithLifecycle(initialValue = false)
 
-                AnimatedContent(
-                    targetState = isSelecting,
-                    transitionSpec = {
-                        (slideInHorizontally() + fadeIn()).togetherWith(
-                            scaleOut(
-                                transformOrigin = TransformOrigin(1f, 0.5f)
-                            ) + fadeOut()
-                        )
-                    },
+                MorphingContent(
+                    showSecond = isSelecting,
                     modifier = Modifier
-                        .clip(CircleShape)
-                ) { animationState ->
-                    if (animationState) {
-                        Row(
-                            modifier = Modifier
-                                .wrapContentHeight(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            when (currentTab) {
-                                else -> {
-                                    SelectingBottomBarItems(
-                                        albumInfo = AlbumType.Folder(
-                                            id = currentTab.id.toString(),
-                                            name = currentTab.name,
-                                            paths = currentTab.albumPaths,
-                                            pinned = false,
-                                            immichId = null
-                                        ),
-                                        selectionManager = selectionManager,
-                                        confirmToDelete = confirmToDelete,
-                                        doNotTrash = doNotTrash,
-                                        runAction = runAction
-                                    )
-                                }
-                            }
-                        }
-                    } else {
+                        .clip(CircleShape),
+                    first = {
                         val coroutineScope = rememberCoroutineScope()
 
                         LazyRow(
@@ -227,8 +188,34 @@ fun MainAppBottomBar(
                                 }
                             }
                         }
+                    },
+                    second = {
+                        Row(
+                            modifier = Modifier
+                                .wrapContentHeight(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            when (currentTab) {
+                                else -> {
+                                    SelectingBottomBarItems(
+                                        albumInfo = AlbumType.Folder(
+                                            id = currentTab.id.toString(),
+                                            name = currentTab.name,
+                                            paths = currentTab.albumPaths,
+                                            pinned = false,
+                                            immichId = null
+                                        ),
+                                        selectionManager = selectionManager,
+                                        confirmToDelete = confirmToDelete,
+                                        doNotTrash = doNotTrash,
+                                        runAction = runAction
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
+                )
             }
         )
     }
