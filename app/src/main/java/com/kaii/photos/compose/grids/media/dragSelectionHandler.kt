@@ -69,7 +69,8 @@ fun Modifier.dragSelectionHandler(
         }
     }
 
-    pointerInput(pagingItems) {
+    // the selection is replaced when switching tabs, holding on to the old one would select photos without showing it
+    pointerInput(pagingItems, selectionManager) {
         var initialKey: Int? = null
         var currentKey: Int? = null
         var isDragAndDropping = false
