@@ -684,7 +684,6 @@
     <string name="albums_network_share_desc">Тільки перегляд. Потребує RSAF, Drive або еквівалент</string>
     <string name="logs_share">Поширити лог файли</string>
     <string name="record_logs_off">Запис логів вимкнений</string>
-    <string name="albums_cloud">Хмарний Альбом</string>
     <string name="media_clear_exif_snackbar_title">Очищені EXIF дані</string>
     <string name="done">Готово</string>
     <string name="selection_limit_reached">Досягнуто ліміту обрання!</string>

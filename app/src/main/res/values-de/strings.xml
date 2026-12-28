@@ -397,7 +397,6 @@
     <string name="media_copy">Kopieren</string>
     <string name="media_rename">Umbenennen</string>
     <string name="media_select">Auswählen</string>
-    <string name="albums_cloud">Cloud Album</string>
     <string name="albums_toggle_nested_display">Verschachtelte Medien anzeigen</string>
     <string name="albums_network_share_desc">Nur zum Durchblättern. Erfordert RSAF, Drive oder ein gleichwertiges Programm.</string>
     <string name="filter_bw_desc">in den 50er Jahren stecken geblieben</string>

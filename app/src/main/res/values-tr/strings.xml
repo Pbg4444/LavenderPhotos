@@ -510,7 +510,6 @@
     <string name="media_restore_snackbar_title">Ögeler geri yükleniyor…</string>
     <string name="media_share_snackbar_title">Ögeler paylaşılıyor…</string>
     <string name="albums_is_saf">Bu bir ağ paylaşımıdır</string>
-    <string name="albums_cloud">Bulut Albümü</string>
     <string name="albums_network_share">Ağ Paylaşımı</string>
     <string name="albums_network_share_desc">Sadece göz atılabilir. RSAF, Drive veya eşdeğeri gereklidir</string>
     <string name="logs_share">Paylaşılan günlük dosyaları</string>

@@ -520,7 +520,6 @@
     <string name="permissions_grant_long">Anna vastavad õigused</string>
     <string name="permissions_explanation">Õiguse selgitus</string>
     <string name="startup_processing_indexing">Otsin multimeediasisu…</string>
-    <string name="albums_cloud">Pilvealbum</string>
     <string name="albums_network_share">Võrguketas</string>
     <string name="albums_network_share_desc">Vaid sirvimiseks. Vajalik on RSAF, võrguketas vms sarnane</string>
     <string name="export_settings_backup_load_desc">Järgnevaga laadid rakenduse seadistused ja albumite andmed JSON-failist. Kõik senised seadistused saavad olema ülekirjutatud.</string>

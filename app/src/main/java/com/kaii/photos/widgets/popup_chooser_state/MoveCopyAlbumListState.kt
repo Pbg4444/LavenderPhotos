@@ -1,6 +1,5 @@
 package com.kaii.photos.widgets.popup_chooser_state
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -12,7 +11,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.kaii.photos.PhotosApplication
-import com.kaii.photos.R
 import com.kaii.photos.datastore.AlbumType
 import com.kaii.photos.datastore.ImmichBasicInfo
 import com.kaii.photos.datastore.state.AlbumGridState
@@ -32,27 +30,14 @@ class MoveCopyAlbumListState(
     albumsFlow: Flow<List<AlbumGridState.Album.Single>>,
     coroutineScope: CoroutineScope
 ) : PopUpAlbumChooserState {
-    enum class Filters(
-        @param:StringRes val label: Int
-    ) {
-        None(label = R.string.album_group_filter_none),
-        Folder(label = R.string.albums_folder),
-        Album(label = R.string.albums_custom),
-        CloudAlbum(label = R.string.albums_cloud)
-    }
-
     data class Params(
         val albums: List<AlbumGridState.Album.Single>,
         val query: String,
-        val filters: Filters,
         val isMoving: Boolean
     )
 
     private var currentAlbum: AlbumType = AlbumType.PlaceHolder
     var isMoving by mutableStateOf(false)
-
-    private val _filter = MutableStateFlow(Filters.None)
-    val filter = _filter.asStateFlow()
 
     private val _selectedAlbums = mutableStateListOf<String>()
     override val selectedAlbums = snapshotFlow { _selectedAlbums.toList() }.stateIn(
@@ -71,23 +56,16 @@ class MoveCopyAlbumListState(
         coroutineScope.launch {
             val movingFlow = snapshotFlow { isMoving }
 
-            combine(albumsFlow, _query, _filter, movingFlow) { albums, query, filter, isMoving ->
-                Params(albums, query, filter, isMoving)
-            }.collectLatest { (albums, query, filter, isMoving) ->
+            combine(albumsFlow, _query, movingFlow) { albums, query, isMoving ->
+                Params(albums, query, isMoving)
+            }.collectLatest { (albums, query, isMoving) ->
                 _albumsList.value = albums.filter { single ->
                     val album = single.info.album
                     val nameMatch = album.name.contains(query, true)
                     val moveMatch = if (isMoving) album.id != currentAlbum.id else true
 
-                    val filterMatch = when (filter) {
-                        Filters.None -> true
-                        Filters.Folder -> album is AlbumType.Folder
-                        Filters.Album -> album is AlbumType.Custom
-                        Filters.CloudAlbum -> album is AlbumType.Cloud
-                    }
-
                     // SAFFolders are not supported for moving/copying operations
-                    nameMatch && filterMatch && moveMatch && album !is AlbumType.SAFFolder
+                    nameMatch && moveMatch && album !is AlbumType.SAFFolder
                 }
 
                 if (_albumsList.value.isNotEmpty()) state.scrollToItem(0)
@@ -118,10 +96,6 @@ class MoveCopyAlbumListState(
     }
 
     override fun isSelected(album: String) = _selectedAlbums.contains(album)
-
-    fun applyFilter(filter: Filters) {
-        _filter.value = filter
-    }
 
     fun setCurrentAlbum(album: AlbumType) {
         currentAlbum = album

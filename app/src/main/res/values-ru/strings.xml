@@ -704,5 +704,4 @@
     <string name="album_group_filter_not_in_a_group">Не в группе</string>
     <string name="album_group_filter_in_other_groups">В других группах</string>
     <string name="album_group_filter_none">Отсутствует</string>
-    <string name="albums_cloud">Облачный альбом</string>
 </resources>

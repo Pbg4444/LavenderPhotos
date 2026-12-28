@@ -736,7 +736,6 @@
     <string name="contributors_separator_major">주요 기여</string>
     <string name="contributors_separator_contributors">오픈 소스 기여자</string>
     <string name="media_clear_exif_snackbar_title">EXIF 데이터 지움</string>
-    <string name="albums_cloud">클라우드 앨범</string>
     <string name="done">완료</string>
     <string name="album_group_filter_none">없음</string>
     <string name="album_group_filter_in_this_groups">이 그룹 소속</string>

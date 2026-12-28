@@ -698,7 +698,6 @@
     <string name="contributors_separator_developer">Sviluppatore</string>
     <string name="contributors_separator_major">Punti salienti</string>
     <string name="contributors_separator_contributors">Contributori open-source</string>
-    <string name="albums_cloud">Album Cloud</string>
     <string name="media_clear_exif_snackbar_title">Elimina dati EXIF</string>
     <string name="done">Fine</string>
     <string name="selection_limit_reached">Limite di selezione raggiunto!</string>

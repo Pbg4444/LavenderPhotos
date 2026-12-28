@@ -1,17 +1,8 @@
 package com.kaii.photos.compose.grids.albums
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,16 +11,12 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,73 +85,18 @@ fun MoveCopyAlbumListView(
                 }
             }
 
-            AnimatedVisibility(
-                visible = sheetState.currentValue == SheetValue.Expanded,
-                enter = expandVertically(
-                    expandFrom = Alignment.Top
-                ) + fadeIn(),
-                exit = shrinkVertically(
-                    shrinkTowards = Alignment.Top
-                ) + fadeOut(),
+            ClearableTextField(
+                value = query,
+                onValueChange = popupChooserState::search,
+                placeholder = stringResource(id = R.string.albums_search_for),
+                icon = R.drawable.search,
                 modifier = Modifier
                     .fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(
-                        space = 8.dp,
-                        alignment = Alignment.Top
-                    ),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    ClearableTextField(
-                        value = query,
-                        onValueChange = popupChooserState::search,
-                        placeholder = stringResource(id = R.string.albums_search_for),
-                        icon = R.drawable.search,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        onClear = popupChooserState::clear,
-                        onConfirm = {}
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(
-                                state = rememberScrollState()
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(
-                            space = 8.dp,
-                            alignment = Alignment.Start
-                        )
-                    ) {
-                        val activeFilter by popupChooserState.filter.collectAsStateWithLifecycle()
-
-                        MoveCopyAlbumListState.Filters.entries.forEach { filter ->
-                            ElevatedFilterChip(
-                                selected = activeFilter == filter,
-                                onClick = {
-                                    popupChooserState.applyFilter(filter)
-                                },
-                                label = {
-                                    Text(
-                                        text = stringResource(id = filter.label),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                },
-                                shapes = FilterChipDefaults.shapes()
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+                    .padding(horizontal = 16.dp)
+                    .height(56.dp),
+                onClear = popupChooserState::clear,
+                onConfirm = {}
+            )
 
             if (albumsList.isEmpty()) {
                 FolderIsEmpty(

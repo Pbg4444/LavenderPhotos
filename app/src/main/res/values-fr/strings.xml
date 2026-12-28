@@ -228,7 +228,6 @@
     <string name="navigation_search">Recherche</string>
     <string name="navigation_favourites">Favoris</string>
     <string name="albums_is_cloud_linked">Ceci est un album synchronisé sur le cloud</string>
-    <string name="albums_cloud">Album Cloud</string>
     <string name="albums_toggle_nested_display">Afficher les médias imbriqués</string>
     <string name="albums_network_share_desc">Consultation uniquement, Requiert RSAF, Drive ou équivalent</string>
     <string name="navigation">Navigation</string>

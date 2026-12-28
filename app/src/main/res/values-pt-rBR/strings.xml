@@ -376,7 +376,6 @@
     <string name="albums_is_cloud_linked">Este é um álbum vinculado à nuvem</string>
     <string name="albums_remove">Remover</string>
     <string name="albums_paths">Caminhos:</string>
-    <string name="albums_cloud">Álbum da nuvem</string>
     <string name="albums_immich_not_backed_up">Sem backup</string>
     <string name="albums_rename_failure">Nome de álbum inválido</string>
     <string name="albums_toggle_nested_display">Exibir mídia incorporada</string>

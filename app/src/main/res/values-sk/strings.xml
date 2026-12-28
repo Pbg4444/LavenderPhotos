@@ -35,7 +35,6 @@
     <string name="albums_name">Názov albumu</string>
     <string name="albums_type">Typ albumu</string>
     <string name="albums_folder">Priečinok</string>
-    <string name="albums_cloud">Cloudový album</string>
     <string name="albums_add_failed">Albumy sa nepodarilo pridať :&lt;</string>
     <string name="albums_immich_not_backed_up">Nezálohované</string>
     <string name="albums_rename_failure">Neplatný názov albumu</string>
