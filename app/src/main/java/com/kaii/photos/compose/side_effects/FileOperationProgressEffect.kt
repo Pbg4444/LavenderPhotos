@@ -36,16 +36,8 @@ fun FileOperationProgressEffect(
     LaunchedEffect(state.events) {
         state.events.collect { event ->
             when (event) {
-                is FileOperationUIEvent.ShowProgressSnackbar -> {
-                    LavenderSnackbarController.pushEvent(
-                        event = LavenderSnackbarEvent.ProgressEvent(
-                            message = event.message,
-                            icon = event.icon,
-                            body = event.body,
-                            percentage = event.progress
-                        )
-                    )
-                }
+                // only failures are worth a message
+                is FileOperationUIEvent.ShowProgressSnackbar -> {}
 
                 is FileOperationUIEvent.ShowFailureSnackbar -> {
                     LavenderSnackbarController.pushEvent(
