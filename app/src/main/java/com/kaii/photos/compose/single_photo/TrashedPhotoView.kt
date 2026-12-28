@@ -4,46 +4,31 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.view.Window
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.BottomAppBarDefaults.windowInsets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.FloatingToolbarDefaults.vibrantFloatingToolbarColors
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component1
 import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.component2
@@ -65,9 +49,6 @@ import androidx.compose.ui.focus.FocusRequester.Companion.FocusRequesterFactory.
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -89,6 +70,7 @@ import com.kaii.photos.domain.Result
 import com.kaii.photos.domain.files.FileOperationAction
 import com.kaii.photos.domain.files.FileOperationError
 import com.kaii.photos.domain.files.FileOperationProgress
+import com.kaii.photos.helpers.AnimationConstants
 import com.kaii.photos.helpers.PhotoGridConstants
 import com.kaii.photos.helpers.Screens
 import com.kaii.photos.helpers.SingleViewConstants
@@ -360,159 +342,71 @@ private fun BottomBar(
     showDeleteDialog: () -> Unit,
     runAction: (action: FileOperationAction) -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .windowInsetsPadding(WindowInsets.systemBars)
-            .padding(4.dp, 0.dp)
-            .wrapContentHeight()
-            .fillMaxWidth(1f),
-        contentAlignment = Alignment.Center
+    AnimatedVisibility(
+        visible = visible,
+        enter = scaleIn(
+            animationSpec = AnimationConstants.expressiveSpring(),
+            initialScale = 0.2f
+        ) + fadeIn(),
+        exit = scaleOut(
+            animationSpec = AnimationConstants.expressiveSpring(),
+            targetScale = 0.2f
+        ) + fadeOut()
     ) {
-        AnimatedVisibility(
-            visible = visible,
-            enter = scaleIn(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium
-                )
-            ) + fadeIn(),
-            exit = scaleOut(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium
-                ),
-                targetScale = 0.2f
-            ) + fadeOut()
+        Box(
+            modifier = modifier
+                .wrapContentHeight()
+                .fillMaxWidth(1f),
+            contentAlignment = Alignment.Center
         ) {
             HorizontalFloatingToolbar(
                 expanded = true,
                 colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
-                floatingActionButton = {
-                    FilledIconButton(
-                        onClick = {
-                            val item = item()
-                            runAction(
-                                FileOperationAction.Share(
-                                    files = listOf(
-                                        item.toFileOperationMetadata()
-                                    )
-                                )
-                            )
-                        },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = vibrantFloatingToolbarColors().fabContentColor,
-                            containerColor = vibrantFloatingToolbarColors().fabContainerColor,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-                        ),
-                        shapes = IconButtonDefaults.shapes(
-                            shape = IconButtonDefaults.mediumSquareShape,
-                            pressedShape = IconButtonDefaults.smallPressedShape
-                        ),
-                        enabled = !privacyMode,
-                        modifier = Modifier
-                            .sizeIn(minWidth = 56.dp, minHeight = 56.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.share),
-                            contentDescription = "share this media"
-                        )
-                    }
-                },
                 modifier = Modifier
                     .windowInsetsPadding(windowInsets)
                     .padding(bottom = SingleViewConstants.BOTTOM_BAR_PADDING)
             ) {
-                Row(
-                    modifier = Modifier
-                        .wrapContentWidth()
-                        .clip(CircleShape)
-                        .clickable(enabled = !privacyMode) {
-                            runAction(
-                                FileOperationAction.Trash(
-                                    files = listOf(
-                                        item().toFileOperationMetadata()
-                                    ),
-                                    isTrashed = false,
-                                    album = AlbumType.PlaceHolder
-                                )
+                IconButton(
+                    onClick = {
+                        runAction(
+                            FileOperationAction.Share(
+                                files = listOf(item().toFileOperationMetadata())
                             )
-                        }
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                        )
+                    },
+                    enabled = !privacyMode
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.unlock),
-                        contentDescription = "Restore Image Button",
-                        tint =
-                            if (!privacyMode) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f),
-                        modifier = Modifier
-                            .size(22.dp)
-                    )
-
-                    Spacer(
-                        modifier = Modifier
-                            .width(8.dp)
-                    )
-
-                    Text(
-                        text = stringResource(id = R.string.media_restore),
-                        fontSize = TextUnit(16f, TextUnitType.Sp),
-                        textAlign = TextAlign.Center,
-                        color =
-                            if (!privacyMode) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f),
-                        modifier = Modifier
-                            .fillMaxWidth(1f)
+                        painter = painterResource(id = R.drawable.share),
+                        contentDescription = stringResource(id = R.string.media_share)
                     )
                 }
 
-                Spacer(modifier = Modifier.width(3.dp))
-                Spacer(
-                    modifier = Modifier
-                        .width(2.dp)
-                        .height(36.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f))
-                )
-                Spacer(modifier = Modifier.width(3.dp))
+                IconButton(
+                    onClick = {
+                        runAction(
+                            FileOperationAction.Trash(
+                                files = listOf(item().toFileOperationMetadata()),
+                                isTrashed = false,
+                                album = AlbumType.PlaceHolder
+                            )
+                        )
+                    },
+                    enabled = !privacyMode
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.untrash),
+                        contentDescription = stringResource(id = R.string.media_restore)
+                    )
+                }
 
-                Row(
-                    modifier = Modifier
-                        .wrapContentWidth()
-                        .clip(CircleShape)
-                        .clickable(enabled = !privacyMode) {
-                            showDeleteDialog()
-                        }
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                IconButton(
+                    onClick = showDeleteDialog,
+                    enabled = !privacyMode
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.trash),
-                        contentDescription = "Permanently Delete Image Button",
-                        tint =
-                            if (!privacyMode) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f),
-                        modifier = Modifier
-                            .size(22.dp)
-                    )
-
-                    Spacer(
-                        modifier = Modifier
-                            .width(8.dp)
-                    )
-
-                    Text(
-                        text = stringResource(id = R.string.media_delete),
-                        fontSize = TextUnit(16f, TextUnitType.Sp),
-                        textAlign = TextAlign.Center,
-                        color =
-                            if (!privacyMode) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.3f),
-                        modifier = Modifier
-                            .fillMaxWidth(1f)
+                        contentDescription = stringResource(id = R.string.media_delete)
                     )
                 }
             }
