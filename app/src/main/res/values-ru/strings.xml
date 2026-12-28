@@ -426,7 +426,6 @@
     <string name="exif_res">Разрешение:</string>
     <string name="exif_size">Размер:</string>
     <string name="media_is_raw">Это изображение в формате RAW</string>
-    <string name="drag_and_drop_data">Данные перетаскивания Lavender Photos</string>
     <string name="updates_no_changelog">Список изменений отсутствует</string>
     <string name="favourites_migration_declined_desc">Lavender Photos не сможет перенести избранное из старой версии, если вы не предоставите необходимые разрешения! В результате ранее добавленные в избранное элементы будут потеряны.</string>
     <string name="favourites_remove_this">Удалить из избранного?</string>

@@ -498,7 +498,6 @@
     <string name="sort_custom">Personalitzat</string>
     <string name="media_non_existent">Aquest contingut multimèdia no existeix!</string>
     <string name="wallpaper_scrollable">Desplaçable</string>
-    <string name="drag_and_drop_data">Dades d\'arrossegar i deixar de Lavender Photos</string>
     <string name="media_picker_processing_items">Processant elements…</string>
     <string name="media_picker_processing_items_body">Processant %1$d de %2$d</string>
     <string name="app_lock">Bloqueig de l\'aplicació</string>

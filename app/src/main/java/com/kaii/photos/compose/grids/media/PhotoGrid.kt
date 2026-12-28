@@ -199,9 +199,6 @@ private fun DeviceMedia(
                     gridState = gridState,
                     pagingItems = pagingItems,
                     isDragSelecting = isDragSelecting,
-                    context = context,
-                    isSecureFolder = viewProperties.isSecureFolder,
-                    thumbnailSettings = Pair(cacheThumbnails(), thumbnailSize()),
                     enabled = isMultiSelectMode
                 )
         ) {

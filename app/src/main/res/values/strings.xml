@@ -485,7 +485,6 @@ As a precaution, a copy of your secured photos is now present in an export folde
     <string name="apply">Apply</string>
     <string name="close">Close</string>
     <string name="changelog_name">Changelog</string>
-    <string name="drag_and_drop_data">Lavender Photos Drag-And-Drop Data</string>
     <string name="management">Management</string>
     <string name="next">Next</string>
     <string name="error">Error!</string>
