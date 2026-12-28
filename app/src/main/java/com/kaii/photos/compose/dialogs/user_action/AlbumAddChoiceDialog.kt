@@ -70,7 +70,7 @@ fun AlbumAddChoiceDialog(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            val activityLauncher = createDirectoryPicker { path, basePath ->
+            val openDirectoryPicker = createDirectoryPicker { path, basePath ->
                 if (path != null && basePath != null) addAlbum(
                     AlbumType.Folder(
                         id = Uuid.random().toString(),
@@ -88,7 +88,7 @@ fun AlbumAddChoiceDialog(
                 position = RowPosition.Top,
                 iconResID = R.drawable.albums
             ) {
-                activityLauncher.launch(null)
+                openDirectoryPicker()
             }
 
             var showCustomAlbumDialog by remember { mutableStateOf(false) }

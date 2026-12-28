@@ -1,6 +1,7 @@
 package com.kaii.photos
 
 import android.provider.MediaStore
+import com.kaii.photos.helpers.isValidFolderName
 import com.kaii.photos.helpers.toBasePath
 import com.kaii.photos.helpers.toRelativePath
 import com.kaii.photos.helpers.volumeName
@@ -76,5 +77,11 @@ class PathManipulationTest {
             "A1B2-C3D4",
             "/tree/A1B2-C3D4:Download/document/primary:Download/Resume.pdf".volumeName(currentVolumes, baseStorageDir)
         )
+    }
+
+    @Test
+    fun testFolderNames() {
+        listOf("Holiday", "New folder 2", "été", "v1.2").forEach { Assert.assertTrue(it, it.isValidFolderName()) }
+        listOf("", "  ", ".hidden", "..", "a/b", "a:b", "what?").forEach { Assert.assertFalse(it, it.isValidFolderName()) }
     }
 }

@@ -92,7 +92,7 @@ fun AlbumPathsDialog(
                     .align(Alignment.Center)
             )
 
-            val activityLauncher = createDirectoryPicker { path, basePath ->
+            val openDirectoryPicker = createDirectoryPicker { path, basePath ->
                 if (path != null && basePath != null) {
                     val absolutePath = basePath + path
 
@@ -104,7 +104,7 @@ fun AlbumPathsDialog(
 
             IconButton(
                 onClick = {
-                    activityLauncher.launch(null)
+                    openDirectoryPicker()
                 },
                 modifier = Modifier
                     .align(Alignment.CenterEnd)

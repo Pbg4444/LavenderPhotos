@@ -46,6 +46,11 @@
     <string name="albums_toggle_nested_display">Show nested media</string>
     <string name="albums_network_share">Network Share</string>
     <string name="albums_network_share_desc">Browsing only. Requires RSAF, Drive, or equivalent</string>
+    <string name="folder_picker_use">Use this folder</string>
+    <string name="folder_picker_new">New folder</string>
+    <string name="folder_picker_new_name">Folder name</string>
+    <string name="folder_picker_new_error">Can\'t create a folder with this name</string>
+    <string name="folder_picker_empty">No folders in here</string>
 
     <!-- Tabs -->
     <string name="tabs">Tabs</string>

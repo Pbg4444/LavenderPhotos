@@ -18,6 +18,10 @@ fun String.parent(): String = trim().removeSuffix("/").let { path ->
     else path.substringBeforeLast('/')
 }
 
+/** whether a new folder can have this name, hidden ones are left out since android ignores the media in them */
+fun String.isValidFolderName(): Boolean =
+    isNotBlank() && !startsWith('.') && none { it in "\"*/:<>?\\|" || it.isISOControl() }
+
 /** does not end with a "/" */
 fun String.toRelativePath(
     baseStorageDir: String = baseInternalStorageDirectory

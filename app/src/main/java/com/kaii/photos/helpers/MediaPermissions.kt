@@ -8,10 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import com.kaii.photos.R
+import com.kaii.photos.compose.dialogs.user_action.FolderPickerDialog
+import com.kaii.photos.permissions.files.hasAllFilesAccess
 import io.github.kaii_lb.lavender.snackbars.LavenderSnackbarController
 import io.github.kaii_lb.lavender.snackbars.LavenderSnackbarEvent
 import kotlinx.coroutines.launch
@@ -56,15 +62,29 @@ fun createPersistablePermissionLauncher(
     }
 }
 
-/** notifies user via a snackbar if adding the directory fails */
+/** notifies user via a snackbar if adding the directory fails
+ *
+ * @return opens the picker, which is the app's own one if it's allowed to see every folder, otherwise it's android's */
 @Composable
 fun createDirectoryPicker(
     onGetDir: (albumPath: String?, basePath: String?) -> Unit
-): ManagedActivityResultLauncher<Uri?, Uri?> {
+): () -> Unit {
     val coroutineScope = rememberCoroutineScope()
     val resources = LocalResources.current
 
-    return createPersistablePermissionLauncher(
+    var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    if (showFolderPicker) {
+        FolderPickerDialog(
+            onPick = { path ->
+                onGetDir(path.toRelativePath(), path.toBasePath().removeSuffix("/") + "/")
+            },
+            onDismiss = {
+                showFolderPicker = false
+            }
+        )
+    }
+
+    val launcher = createPersistablePermissionLauncher(
         onGranted = { uri ->
             uri.path?.let { uriPath ->
                 val dir = File(uriPath)
@@ -95,4 +115,9 @@ fun createDirectoryPicker(
             }
         }
     )
+
+    return {
+        if (hasAllFilesAccess()) showFolderPicker = true
+        else launcher.launch(null)
+    }
 }

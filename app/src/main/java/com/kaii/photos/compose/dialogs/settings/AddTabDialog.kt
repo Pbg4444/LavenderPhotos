@@ -321,7 +321,7 @@ fun AddTabDialog(
                     .weight(1f)
             )
 
-            val activityLauncher = createDirectoryPicker { path, basePath ->
+            val openDirectoryPicker = createDirectoryPicker { path, basePath ->
                 if (path != null && basePath != null) {
                     val absolutePath = basePath + path
 
@@ -331,7 +331,7 @@ fun AddTabDialog(
 
             IconButton(
                 onClick = {
-                    activityLauncher.launch(null)
+                    openDirectoryPicker()
                 }
             ) {
                 Icon(
