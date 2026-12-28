@@ -71,8 +71,9 @@ fun MediaItem(
     toggleSelection: () -> Unit,
     navigateToItem: () -> Unit
 ) {
+    val cornerRadius = if (useRoundedCorners()) 8.dp else 0.dp
     val animatedItemCornerRadius by animateDpAsState(
-        targetValue = if (selected()) 16.dp else 0.dp,
+        targetValue = if (selected()) cornerRadius else 0.dp, // same corners as the box around it
         animationSpec = tween(
             durationMillis = 150,
         ),
@@ -94,7 +95,7 @@ fun MediaItem(
             .testTag("main_lazy_column_item")
             .aspectRatio(1f)
             .padding(2.dp)
-            .clip(RoundedCornerShape(if (useRoundedCorners()) 8.dp else 0.dp))
+            .clip(RoundedCornerShape(cornerRadius))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
             .clickable(
                 enabled = !isDragSelecting.value
