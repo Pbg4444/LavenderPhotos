@@ -79,7 +79,7 @@ fun MediaItem(
         label = "animate corner radius of selected item"
     )
     val animatedItemScale by animateFloatAsState(
-        targetValue = if (selected()) 0.8f else 1f,
+        targetValue = if (selected()) 0.87f else 1f,
         animationSpec = tween(
             durationMillis = 150
         ),
